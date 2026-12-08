@@ -15,7 +15,7 @@
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "migrate": "tsx --env-file-if-exists=.env server/migrate.ts",
-    "test": "tsx --test 'shared/**/*.test.ts' 'server/**/*.test.ts'"
+    "test": "tsx --test --test-concurrency=1 'shared/**/*.test.ts' 'server/**/*.test.ts'"
   },
   "dependencies": {
     "express": "^5.3.0",

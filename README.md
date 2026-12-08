@@ -4,7 +4,7 @@ Verified badminton ratings, tournaments and leagues for the Chennai circuit.
 The MVP covers ranked **Doubles** and **Mixed Doubles**, with each player shown as a
 grade (A–E) plus a number (for example `C · 1612`), computed with Glicko-2.
 
-See [docs/MVP-SPEC.md](docs/MVP-SPEC.md) for scope and [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md)
+See [docs/MVP-SPEC.md](docs/MVP-SPEC.md) for scope, [docs/RATING-ENGINE.md](docs/RATING-ENGINE.md) for how ratings work, and [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md)
 for the 7-day build plan and progress.
 
 ## Stack
@@ -60,6 +60,8 @@ server/
   app.ts             Express app and routes
   auth.ts            phone OTP login, sessions, requireAuth/requireAdmin
   players.ts         /api/me (profile, onboarding) and /api/players/:id
+  admin.ts           organiser endpoints (rate / unrate event, rebuild ratings)
+  rating/            Glicko-2 + doubles score margin (pure) and the DB replay
   sms.ts             OTP delivery (log provider until SMS is chosen)
   migrations/        SQL migrations, applied by migrate.ts
   db.ts              Postgres pool (reads DATABASE_URL)
