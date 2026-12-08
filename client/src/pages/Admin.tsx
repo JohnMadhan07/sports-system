@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { slugify, type Grade } from "../../../shared/rating.ts";
 import { api, ApiError, formatDate, KIND_LABEL, type AdminEventDetail, type EventSummary } from "../api.ts";
 import { useSession } from "../session.tsx";
+import { CategoryDraw, teamNames, type DrawCategory } from "../Draw.tsx";
 import { useApi } from "../useApi.ts";
 import { ErrorText, Pill, Shell, btnPrimary, btnSecondary, input, label } from "../ui.tsx";
 
@@ -158,12 +159,13 @@ const NEXT_STATUS: Partial<Record<EventSummary["status"], { to: EventSummary["st
 function AdminEventInner() {
   const { id } = useParams();
   const { data: event, error: loadError, reload } = useApi<AdminEventDetail>(`/admin/events/${id}`);
+  const { data: draw, reload: reloadDraw } = useApi<DrawCategory[]>(event ? `/events/${event.slug}/draw` : null);
   if (loadError) return <Shell><p className="text-ink-muted">{loadError.message}</p></Shell>;
   if (!event) return <Shell>{null}</Shell>;
-  return <AdminEventView key={event.id} event={event} reload={reload} />;
+  return <AdminEventView key={event.id} event={event} draw={draw} reload={() => (reload(), reloadDraw())} />;
 }
 
-function AdminEventView({ event, reload }: { event: AdminEventDetail; reload: () => void }) {
+function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw: DrawCategory[] | null; reload: () => void }) {
   const [form, setForm] = useState<EventForm>({
     slug: event.slug,
     name: event.name,
@@ -177,6 +179,13 @@ function AdminEventView({ event, reload }: { event: AdminEventDetail; reload: ()
   const details = useAction();
   const status = useAction();
   const cats = useAction();
+  const teamAct = useAction();
+  const drawAct = useAction();
+  const names = teamNames(event.teams);
+  const updateTeam = (tid: string, body: Record<string, unknown>) =>
+    void teamAct.run(() => api(`/admin/teams/${tid}`, { method: "PATCH", body })).then((ok) => ok && reload());
+  const makeDraw = (cid: string, what: "draw" | "knockouts") =>
+    void drawAct.run(() => api(`/admin/events/${event.id}/categories/${cid}/${what}`, { body: {} })).then((ok) => ok && reload());
 
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -279,7 +288,9 @@ function AdminEventView({ event, reload }: { event: AdminEventDetail; reload: ()
                     <th className="border-b border-line py-2 pr-4 font-normal">Phones</th>
                     <th className="border-b border-line py-2 pr-4 font-normal">Team rating</th>
                     <th className="border-b border-line py-2 pr-4 font-normal">Status</th>
-                    <th className="border-b border-line py-2 font-normal">Payment</th>
+                    <th className="border-b border-line py-2 pr-4 font-normal">Payment</th>
+                    <th className="border-b border-line py-2 pr-4 font-normal">Seed</th>
+                    <th className="border-b border-line py-2 font-normal">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -291,7 +302,37 @@ function AdminEventView({ event, reload }: { event: AdminEventDetail; reload: ()
                       <td className="border-b border-line py-2.5 pr-4 font-mono text-xs">{t.players.map((p) => p.phone).join(", ")}</td>
                       <td className="border-b border-line py-2.5 pr-4 font-mono">{t.teamRating ? `${t.teamGrade} · ${t.teamRating}` : "–"}</td>
                       <td className="border-b border-line py-2.5 pr-4">{t.status.replace("_", " ")}</td>
-                      <td className="border-b border-line py-2.5">{t.paymentStatus}</td>
+                      <td className="border-b border-line py-2.5 pr-4">{t.paymentStatus}</td>
+                      <td className="border-b border-line py-2.5 pr-4">
+                        <input
+                          type="number"
+                          min={1}
+                          aria-label="Seed"
+                          className="w-14 rounded border border-line bg-surface px-2 py-1 font-mono text-ink"
+                          defaultValue={t.seed ?? ""}
+                          onBlur={(e) => {
+                            const v = e.target.value ? Number(e.target.value) : null;
+                            if (v !== t.seed) updateTeam(t.id, { seed: v });
+                          }}
+                        />
+                      </td>
+                      <td className="whitespace-nowrap border-b border-line py-2.5 font-mono text-xs uppercase">
+                        {t.status === "pending_payment" && (
+                          <button type="button" className="mr-3 cursor-pointer border-0 bg-transparent p-0 text-volt" onClick={() => updateTeam(t.id, { status: "confirmed", paymentStatus: "paid" })}>
+                            Mark paid
+                          </button>
+                        )}
+                        {(t.status === "pending_payment" || t.status === "confirmed") && (
+                          <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-ink-label hover:text-ink" onClick={() => window.confirm("Remove this team from the event?") && updateTeam(t.id, { status: "removed" })}>
+                            Remove
+                          </button>
+                        )}
+                        {t.status === "removed" && (
+                          <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-ink-label hover:text-ink" onClick={() => updateTeam(t.id, { status: "confirmed" })}>
+                            Restore
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -300,6 +341,48 @@ function AdminEventView({ event, reload }: { event: AdminEventDetail; reload: ()
           );
         })}
       </section>
+
+      <ErrorText>{teamAct.error}</ErrorText>
+      <p className="mt-3 text-sm text-ink-label">
+        Only confirmed teams go into the draw. Seeds you set come first; everyone else is seeded by team rating.
+      </p>
+
+      {["closed", "in_progress", "completed", "rated"].includes(event.status) && (
+        <section className="mt-12">
+          <h2 className="m-0 font-display text-2xl font-normal">Draw and results</h2>
+          <ErrorText>{drawAct.error}</ErrorText>
+          {event.categories.map((c) => {
+            const d = draw?.find((x) => x.categoryId === c.id);
+            const hasGroups = !!d?.matches.some((m) => m.stage === "group");
+            const groupsDone = hasGroups && d!.matches.filter((m) => m.stage === "group").every((m) => m.result);
+            const hasKo = !!d?.matches.some((m) => m.stage !== "group");
+            const editable = event.status === "in_progress" || event.status === "completed";
+            return (
+              <div key={c.id} className="mt-8">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h3 className="m-0 flex-1 text-xl font-semibold">{c.name}</h3>
+                  {(event.status === "closed" || event.status === "in_progress") && (
+                    <>
+                      <button type="button" className={btnSecondary} disabled={drawAct.busy} onClick={() => (!hasGroups || window.confirm("Remake the group draw?")) && makeDraw(c.id, "draw")}>
+                        {hasGroups ? "Redo group draw" : "Make group draw"}
+                      </button>
+                      {groupsDone && (
+                        <button type="button" className={hasKo ? btnSecondary : btnPrimary} disabled={drawAct.busy} onClick={() => (!hasKo || window.confirm("Remake the knockouts?")) && makeDraw(c.id, "knockouts")}>
+                          {hasKo ? "Redo knockouts" : "Make Main and Plate"}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+                {d && <CategoryDraw draw={d} names={names} editable={editable} onSaved={reload} />}
+              </div>
+            );
+          })}
+          <p className="mt-6 text-sm text-ink-label">
+            Scores: first number is the first team, e.g. 21-15 19-21 21-18. A correction is saved as a new version; nothing is overwritten.
+          </p>
+        </section>
+      )}
 
       <section className="mt-12">
         <h2 className="m-0 font-display text-2xl font-normal">Details</h2>

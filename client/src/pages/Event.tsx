@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { api, ApiError, formatDate, KIND_LABEL, type Category, type EventDetail, type Team } from "../api.ts";
 import { useSession } from "../session.tsx";
+import { CategoryDraw, teamNames, type DrawCategory } from "../Draw.tsx";
 import { useApi } from "../useApi.ts";
 import { ErrorText, Pill, Shell, btnPrimary, btnSecondary, input, label } from "../ui.tsx";
 
@@ -132,6 +133,8 @@ export default function EventPage() {
   const { slug } = useParams();
   const { data: event, error, reload } = useApi<EventDetail>(`/events/${slug}`);
   const [withdrawError, setWithdrawError] = useState("");
+  const started = !!event && ["in_progress", "completed", "rated"].includes(event.status);
+  const { data: draw } = useApi<DrawCategory[]>(started ? `/events/${slug}/draw` : null);
 
   if (error) return <Shell><p className="text-ink-muted">{error.status === 404 ? "Event not found." : error.message}</p></Shell>;
   if (!event) return <Shell>{null}</Shell>;
@@ -159,12 +162,21 @@ export default function EventPage() {
       {event.description && <p className="mt-5 max-w-[640px] whitespace-pre-line leading-relaxed text-ink-muted">{event.description}</p>}
 
       <div className="mt-8 flex flex-wrap items-baseline gap-x-6 gap-y-2 border-y border-line py-5">
-        <span className="font-display text-4xl text-volt">{event.spotsLeft}</span>
-        <span className="text-ink-muted">
-          of {event.teamCap} team places left, shared by all categories
-        </span>
+        {event.status === "open" ? (
+          <>
+            <span className="font-display text-4xl text-volt">{event.spotsLeft}</span>
+            <span className="text-ink-muted">of {event.teamCap} team places left, shared by all categories</span>
+          </>
+        ) : (
+          <>
+            <span className="font-display text-4xl text-volt">{event.entries}</span>
+            <span className="text-ink-muted">{event.entries === 1 ? "team" : "teams"} entered</span>
+          </>
+        )}
         <span className="ml-auto font-mono text-sm uppercase text-ink-label">
-          {event.registrationOpen ? "Entries open" : event.status === "open" ? "Full" : event.status === "draft" ? "Draft" : "Entries closed"}
+          {event.registrationOpen
+            ? "Entries open"
+            : ({ open: "Full", draft: "Draft", closed: "Entries closed", in_progress: "In progress", completed: "Completed", rated: "Rated" } as Record<string, string>)[event.status]}
         </span>
       </div>
 
@@ -200,6 +212,18 @@ export default function EventPage() {
           <div className="mt-5">
             <RegisterForm key={event.myTeams.length} event={event} onDone={reload} />
           </div>
+        </section>
+      )}
+
+      {started && draw && (
+        <section className="mt-12">
+          <h2 className="m-0 font-display text-2xl font-normal">Draw and results</h2>
+          {draw.map((d) => (
+            <div key={d.categoryId} className="mt-6">
+              <h3 className="m-0 text-xl font-semibold">{d.name}</h3>
+              <CategoryDraw draw={d} names={teamNames(event.teams)} />
+            </div>
+          ))}
         </section>
       )}
 

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { gradeAbove, gradeOf, type Grade, type RatingKind } from "../shared/rating.js";
 import { requireAuth } from "./auth.js";
 import { getPool } from "./db.js";
+import { drawView } from "./draw/service.js";
 import { HttpError, parse } from "./http.js";
 import { normalizePhone } from "./phone.js";
 
@@ -140,6 +141,12 @@ eventsRouter.get("/:slug", async (req, res) => {
     teams: teams.map(({ paymentStatus: _p, ...t }) => t),
     myTeams,
   });
+});
+
+eventsRouter.get("/:slug/draw", async (req, res) => {
+  const e = await getEvent(getPool(), "e.slug", req.params.slug);
+  if (!e || (e.status === "draft" && !req.player?.is_admin)) throw new HttpError(404, "Event not found", "not_found");
+  res.json(await drawView(getPool(), e.id));
 });
 
 const registerSchema = z.object({ categoryId: z.uuid(), partnerPhone: z.string().max(20) });

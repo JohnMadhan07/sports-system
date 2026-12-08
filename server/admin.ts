@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { requireAdmin } from "./auth.js";
 import { getPool } from "./db.js";
+import { drawGroups, drawKnockouts, recordResult, resultSchema } from "./draw/service.js";
 import { categoriesOf, eventJson, getEvent, teamsOf, withTx } from "./events.js";
 import { HttpError, parse } from "./http.js";
 import { slugify } from "../shared/rating.js";
@@ -175,4 +176,45 @@ adminRouter.delete("/categories/:id", async (req, res) => {
   if (used.rowCount) throw new HttpError(409, "Teams have entered this category. Move them first.", "in_use");
   await getPool().query("delete from categories where id = $1", [id]);
   res.json({ ok: true });
+});
+
+// ---- Entries, draw and results ----------------------------------------------
+
+const teamUpdateSchema = z.object({
+  status: z.enum(["pending_payment", "confirmed", "removed"]).optional(),
+  paymentStatus: z.enum(["unpaid", "paid", "waived", "refunded"]).optional(),
+  seed: z.number().int().min(1).max(128).nullable().optional(),
+});
+
+/** Organiser review: confirm (e.g. paid in cash), remove, or set a seed override. */
+adminRouter.patch("/teams/:id", async (req, res) => {
+  const id = parse(z.uuid(), req.params.id);
+  const b = parse(teamUpdateSchema, req.body);
+  const { rowCount } = await getPool().query(
+    `update teams set status = coalesce($2::team_status, status), payment_status = coalesce($3::payment_status, payment_status),
+            seed = case when $4 then $5::int else seed end, updated_at = now()
+      where id = $1`,
+    [id, b.status ?? null, b.paymentStatus ?? null, b.seed !== undefined, b.seed ?? null],
+  );
+  if (!rowCount) throw new HttpError(404, "Team not found", "not_found");
+  res.json({ ok: true });
+});
+
+adminRouter.post("/events/:id/categories/:cid/draw", async (req, res) => {
+  const id = parse(z.uuid(), req.params.id);
+  const cid = parse(z.uuid(), req.params.cid);
+  res.json(await withTx((c) => drawGroups(c, id, cid)));
+});
+
+adminRouter.post("/events/:id/categories/:cid/knockouts", async (req, res) => {
+  const id = parse(z.uuid(), req.params.id);
+  const cid = parse(z.uuid(), req.params.cid);
+  res.json(await withTx((c) => drawKnockouts(c, id, cid)));
+});
+
+/** Enter or correct a score. Every save is a new version; the latest one counts. */
+adminRouter.post("/matches/:id/result", async (req, res) => {
+  const id = parse(z.uuid(), req.params.id);
+  const b = parse(resultSchema, req.body);
+  res.json(await withTx((c) => recordResult(c, id, b, req.player!.id)));
 });
