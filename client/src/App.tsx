@@ -77,7 +77,7 @@ function LiveScore() {
         <div className="text-[17px] font-semibold text-ink-label">Pair B</div>
         <Digits value={score.b} side="b" leading={score.b > score.a} tick={score.tick} />
       </div>
-      <div className="mt-4 font-mono text-xs text-ink-label">Sample score · live scoring comes with the app</div>
+      <div className="mt-4 font-mono text-xs text-ink-label">Sample score · live scoring coming soon</div>
     </div>
   );
 }
@@ -140,19 +140,6 @@ function Leaderboard() {
   );
 }
 
-function useInstallPrompt() {
-  const [prompt, setPrompt] = useState<(Event & { prompt: () => Promise<void> }) | null>(null);
-  useEffect(() => {
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setPrompt(e as Event & { prompt: () => Promise<void> });
-    };
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
-  }, []);
-  return prompt;
-}
-
 const btnPrimary =
   "inline-flex min-h-11 items-center rounded bg-volt px-7 py-4 text-base font-semibold text-on-volt no-underline shadow-glow-md hover:bg-volt-hover";
 const btnSecondary =
@@ -160,8 +147,6 @@ const btnSecondary =
 const sectionTitle = "m-0 font-display text-[2.5rem] font-normal leading-none sm:text-[3.5rem]";
 
 export default function App() {
-  const installPrompt = useInstallPrompt();
-
   return (
     <div className="min-h-screen overflow-hidden bg-bg text-ink">
       <a
@@ -179,8 +164,8 @@ export default function App() {
           <a href="#events" className="hidden text-ink-label no-underline hover:text-ink sm:inline">Events</a>
           <a href="#leaderboard" className="hidden text-ink-label no-underline hover:text-ink sm:inline">Leaderboard</a>
           <a href="#grades" className="hidden text-ink-label no-underline hover:text-ink sm:inline">Grades</a>
-          <a href="#app" className="rounded bg-volt px-[18px] py-[11px] font-medium text-on-volt no-underline shadow-glow-sm hover:bg-volt-hover">
-            Get the app
+          <a href="#events" className="rounded bg-volt px-[18px] py-[11px] font-medium text-on-volt no-underline shadow-glow-sm hover:bg-volt-hover">
+            Play season one
           </a>
         </div>
       </nav>
@@ -279,7 +264,7 @@ export default function App() {
           </ol>
         </section>
 
-        <section id="app" className="relative overflow-hidden border-t border-line px-6 py-[110px] text-center sm:px-8">
+        <section id="join" className="relative overflow-hidden border-t border-line px-6 py-[110px] text-center sm:px-8">
           <div
             aria-hidden="true"
             className="absolute left-1/2 top-1/2 h-[500px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse,rgba(255,229,0,0.16)_0%,rgba(255,229,0,0)_65%)]"
@@ -288,18 +273,11 @@ export default function App() {
             Step on court.
           </h2>
           <p className="relative mx-auto mt-5 max-w-[480px] text-lg leading-normal text-ink-muted">
-            Add {BRAND} to your home screen to enter events, follow scores and track your rating.
+            Season one starts in January 2027 in Chennai. Entries open right here on the website.
           </p>
           <div className="relative mt-8 flex flex-wrap justify-center gap-3.5">
-            {installPrompt ? (
-              <button type="button" onClick={() => installPrompt.prompt()} className={`${btnPrimary} cursor-pointer border-0`}>
-                Install the app
-              </button>
-            ) : (
-              <p className="m-0 font-mono text-[13px] uppercase text-ink-label">
-                iPhone: Share › Add to Home Screen · Android: menu › Install app
-              </p>
-            )}
+            <a href="#events" className={btnPrimary}>See the season opener</a>
+            <a href="#grades" className={btnSecondary}>How grades work</a>
           </div>
         </section>
       </main>
