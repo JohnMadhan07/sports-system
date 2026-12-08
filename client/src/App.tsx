@@ -82,12 +82,57 @@ function LiveScore() {
   );
 }
 
+type BoardRow = { name: string; rating: number; change: number; played: number };
+
+// Mock leaderboard shown until real ratings exist. Labelled as sample data on the page.
+const SAMPLE_BOARD: Record<Category, BoardRow[]> = {
+  doubles: [
+    { name: "Karthik Subramanian", rating: 6.21, change: 0.14, played: 18 },
+    { name: "Arvind Raghavan", rating: 6.04, change: 0.09, played: 15 },
+    { name: "Vignesh Murugan", rating: 5.87, change: -0.05, played: 21 },
+    { name: "Pradeep Natarajan", rating: 5.62, change: 0.11, played: 12 },
+    { name: "Sanjay Krishnan", rating: 5.41, change: 0.0, played: 16 },
+    { name: "Harish Venkatesan", rating: 5.18, change: -0.08, played: 14 },
+    { name: "Rahul Iyer", rating: 4.93, change: 0.17, played: 9 },
+    { name: "Manoj Balaji", rating: 4.37, change: 0.06, played: 11 },
+  ],
+  mixed: [
+    { name: "Divya Ramesh", rating: 5.96, change: 0.12, played: 14 },
+    { name: "Karthik Subramanian", rating: 5.83, change: 0.07, played: 13 },
+    { name: "Priya Shankar", rating: 5.71, change: -0.04, played: 17 },
+    { name: "Aishwarya Senthil", rating: 5.44, change: 0.15, played: 10 },
+    { name: "Naveen Kumar", rating: 5.12, change: -0.09, played: 12 },
+    { name: "Lakshmi Narayanan", rating: 4.88, change: 0.03, played: 8 },
+    { name: "Meera Chandrasekar", rating: 4.52, change: 0.1, played: 9 },
+    { name: "Gokul Prakash", rating: 4.06, change: -0.02, played: 7 },
+  ],
+};
+
+function gradeOf(rating: number) {
+  if (rating >= 6) return "A";
+  if (rating >= 5) return "B";
+  if (rating >= 4) return "C";
+  if (rating >= 3) return "D";
+  return "E";
+}
+
+function Change({ value }: { value: number }) {
+  const label = value === 0 ? "±0.00" : `${value > 0 ? "▲" : "▼"} ${Math.abs(value).toFixed(2)}`;
+  const tone = value > 0 ? "text-volt" : value < 0 ? "text-ink-soft" : "text-ink-label";
+  return (
+    <span className={`w-16 text-right font-mono text-xs ${tone}`} aria-label={`Change ${value >= 0 ? "+" : ""}${value.toFixed(2)}`}>
+      {label}
+    </span>
+  );
+}
+
 function Leaderboard() {
   const [category, setCategory] = useState<Category>("doubles");
   const tabs: { id: Category; label: string }[] = [
     { id: "doubles", label: "Doubles" },
     { id: "mixed", label: "Mixed" },
   ];
+  const rows = SAMPLE_BOARD[category];
 
   return (
     <section id="leaderboard" className="mx-auto max-w-[1320px] scroll-mt-6 px-6 py-20 sm:px-8">
@@ -111,30 +156,47 @@ function Leaderboard() {
         </div>
       </div>
       <div className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
-        {[1, 2, 3].map((pos) => (
+        {rows.slice(0, 3).map((p, i) => (
           <div
-            key={`${category}${pos}`}
+            key={`${category}${p.name}`}
             className={
-              pos === 1
+              i === 0
                 ? "rounded-[14px] border border-volt bg-[#171714] p-6 shadow-glow-card"
                 : "rounded-[14px] border border-line bg-surface p-6"
             }
           >
             <div className="flex items-start justify-between">
-              <div className={`font-display text-5xl leading-none ${pos === 1 ? "text-volt text-glow-sm" : "text-ink-faint"}`}>
-                0{pos}
+              <div className={`font-display text-5xl leading-none ${i === 0 ? "text-volt text-glow-sm" : "text-ink-faint"}`}>
+                0{i + 1}
               </div>
-              <div className="font-mono text-xs text-ink-label">GRADE —</div>
+              <Change value={p.change} />
             </div>
-            <div className="mt-[22px] text-[1.35rem] font-semibold">Open spot</div>
+            <div className="mt-[22px] text-[1.35rem] font-semibold">{p.name}</div>
             <div className="mt-1.5 font-mono text-sm text-ink-label">
-              {category === "doubles" ? "Doubles" : "Mixed doubles"} rating —
+              {gradeOf(p.rating)} · {p.rating.toFixed(2)} · {p.played} matches
             </div>
           </div>
         ))}
       </div>
+      <ol className="m-0 mt-4 list-none border-t border-line p-0" start={4}>
+        {rows.slice(3).map((p, i) => (
+          <li
+            key={`${category}${p.name}`}
+            className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-line px-2 py-4 hover:bg-surface-hover"
+          >
+            <span className="w-10 font-display text-2xl text-ink-faint">{String(i + 4).padStart(2, "0")}</span>
+            <span className="flex-[1_1_180px] text-lg font-semibold">{p.name}</span>
+            <span className="font-mono text-sm text-ink-label">{p.played} matches</span>
+            <span className="w-24 font-mono text-sm text-ink">
+              {gradeOf(p.rating)} · {p.rating.toFixed(2)}
+            </span>
+            <Change value={p.change} />
+          </li>
+        ))}
+      </ol>
       <p className="mt-5 font-mono text-[13px] text-ink-label">
-        The leaderboard fills after the first ranked event. Only verified results change ratings.
+        <span className="mr-2 rounded-[3px] border border-ink-faint px-2 py-1 text-ink-soft">SAMPLE DATA</span>
+        Real rankings start after the first ranked event. Only verified results change ratings.
       </p>
     </section>
   );
