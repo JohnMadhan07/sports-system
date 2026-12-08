@@ -2,6 +2,7 @@ import express from "express";
 import { adminRouter } from "./admin.js";
 import { authRouter, loadSession } from "./auth.js";
 import { getPool } from "./db.js";
+import { eventsRouter } from "./events.js";
 import { errorHandler } from "./http.js";
 import { meRouter, playersRouter } from "./players.js";
 
@@ -30,6 +31,7 @@ app.use("/api", loadSession);
 app.use("/api/auth", authRouter);
 app.use("/api/me", meRouter);
 app.use("/api/players", playersRouter);
+app.use("/api/events", eventsRouter);
 app.use("/api/admin", adminRouter);
 
 app.use("/api", (_req, res) => {

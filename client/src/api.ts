@@ -52,3 +52,43 @@ export type PublicPlayer = {
   joinedAt: string;
   ratings: PlayerRating[];
 };
+
+export type Category = { id: string; kind: RatingKind; name: string; maxGrade: Grade | null; entries: number };
+
+export type EventSummary = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  startsOn: string | null;
+  venue: string | null;
+  feeRupees: number;
+  teamCap: number;
+  status: "draft" | "open" | "closed" | "in_progress" | "completed" | "rated";
+  entries: number;
+  spotsLeft: number;
+  registrationOpen: boolean;
+  categories?: Category[];
+};
+
+export type Team = {
+  id: string;
+  categoryId: string | null;
+  status: "pending_payment" | "confirmed" | "withdrawn" | "removed";
+  paymentStatus?: "unpaid" | "paid" | "refunded" | "waived";
+  seed: number | null;
+  enteredAt: string;
+  players: { id: string; name: string; rating: number | null; phone?: string }[];
+  teamRating: number | null;
+  teamGrade: Grade | null;
+};
+
+export type EventDetail = EventSummary & { categories: Category[]; teams: Team[]; myTeams: Team[] };
+export type AdminEventDetail = EventSummary & { categories: Category[]; teams: Team[] };
+
+export function formatDate(iso: string | null, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }) {
+  if (!iso) return "Date to be announced";
+  return new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", opts);
+}
+
+export const KIND_LABEL = { doubles: "Doubles", mixed: "Mixed doubles" } as const;

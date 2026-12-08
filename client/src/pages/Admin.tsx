@@ -1,0 +1,307 @@
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
+import type { Grade } from "../../../shared/rating.ts";
+import { api, ApiError, formatDate, KIND_LABEL, type AdminEventDetail, type EventSummary } from "../api.ts";
+import { useSession } from "../session.tsx";
+import { useApi } from "../useApi.ts";
+import { ErrorText, Pill, Shell, btnPrimary, btnSecondary, input, label } from "../ui.tsx";
+
+const STATUS_LABEL: Record<EventSummary["status"], string> = {
+  draft: "Draft",
+  open: "Entries open",
+  closed: "Entries closed",
+  in_progress: "In progress",
+  completed: "Completed",
+  rated: "Rated",
+};
+
+function AdminOnly({ children }: { children: ReactNode }) {
+  const { me, loading } = useSession();
+  if (loading) return null;
+  if (!me) return <Navigate to="/login" replace />;
+  if (!me.isAdmin) return <Shell><p className="text-ink-muted">Organisers only.</p></Shell>;
+  return <>{children}</>;
+}
+
+/** Runs an API action with busy/error state. */
+function useAction() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setError("");
+    try {
+      await fn();
+      return true;
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't reach the server.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, error, run };
+}
+
+type EventForm = { slug: string; name: string; startsOn: string; venue: string; feeRupees: string; teamCap: string; description: string };
+
+function EventFields({ form, set }: { form: EventForm; set: (f: EventForm) => void }) {
+  const field = (key: keyof EventForm, text: string, props: Record<string, unknown> = {}) => (
+    <div>
+      <label htmlFor={key} className={label}>{text}</label>
+      <input id={key} className={`${input} mt-2`} value={form[key]} onChange={(e) => set({ ...form, [key]: e.target.value })} {...props} />
+    </div>
+  );
+  return (
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+      {field("name", "Name", { required: true, minLength: 3 })}
+      {field("slug", "Link name", { required: true, pattern: "[a-z0-9-]{3,60}", placeholder: "season-opener" })}
+      {field("startsOn", "Date", { type: "date" })}
+      {field("venue", "Venue")}
+      {field("feeRupees", "Fee per team (₹)", { type: "number", min: 0, required: true })}
+      {field("teamCap", "Team cap (all categories)", { type: "number", min: 2, max: 128, required: true })}
+      <div className="col-span-full">
+        <label htmlFor="description" className={label}>Description and rules</label>
+        <textarea id="description" rows={4} className={`${input} mt-2`} value={form.description} onChange={(e) => set({ ...form, description: e.target.value })} />
+      </div>
+    </div>
+  );
+}
+
+const toBody = (f: EventForm) => ({
+  slug: f.slug.trim(),
+  name: f.name.trim(),
+  startsOn: f.startsOn || null,
+  venue: f.venue.trim() || null,
+  feeRupees: Number(f.feeRupees),
+  teamCap: Number(f.teamCap),
+  description: f.description.trim() || null,
+});
+
+export function AdminEvents() {
+  return (
+    <AdminOnly>
+      <AdminEventsInner />
+    </AdminOnly>
+  );
+}
+
+function AdminEventsInner() {
+  const { data: events, reload } = useApi<EventSummary[]>("/admin/events");
+  const navigate = useNavigate();
+  const [form, setForm] = useState<EventForm>({ slug: "", name: "", startsOn: "", venue: "", feeRupees: "0", teamCap: "24", description: "" });
+  const { busy, error, run } = useAction();
+
+  const create = async (e: FormEvent) => {
+    e.preventDefault();
+    let id = "";
+    if (await run(async () => (id = (await api<EventSummary>("/admin/events", { body: toBody(form) })).id))) {
+      reload();
+      navigate(`/admin/events/${id}`);
+    }
+  };
+
+  return (
+    <Shell>
+      <h1 className="m-0 font-display text-[2.5rem] font-normal leading-none">Organiser</h1>
+      <h2 className="m-0 mt-10 font-display text-2xl font-normal">Events</h2>
+      <ul className="m-0 mt-3 list-none border-t border-line p-0">
+        {events?.map((e) => (
+          <li key={e.id} className="border-b border-line">
+            <Link to={`/admin/events/${e.id}`} className="flex flex-wrap items-center gap-x-5 gap-y-1 px-2 py-4 text-ink no-underline hover:bg-surface-hover">
+              <span className="w-[120px] font-mono text-sm text-ink-label">{formatDate(e.startsOn)}</span>
+              <span className="flex-[1_1_200px] text-lg font-semibold">{e.name}</span>
+              <span className="font-mono text-sm text-ink-label">{e.entries}/{e.teamCap} teams</span>
+              <Pill tone={e.status === "open" ? "volt" : "muted"}>{STATUS_LABEL[e.status]}</Pill>
+            </Link>
+          </li>
+        ))}
+        {events?.length === 0 && <li className="py-4 text-ink-label">No events yet.</li>}
+      </ul>
+
+      <h2 className="m-0 mt-12 font-display text-2xl font-normal">New event</h2>
+      <form onSubmit={create} className="mt-5">
+        <EventFields form={form} set={setForm} />
+        <ErrorText>{error}</ErrorText>
+        <button type="submit" className={`${btnPrimary} mt-6`} disabled={busy}>
+          {busy ? "Creating…" : "Create as draft"}
+        </button>
+      </form>
+    </Shell>
+  );
+}
+
+export function AdminEvent() {
+  return (
+    <AdminOnly>
+      <AdminEventInner />
+    </AdminOnly>
+  );
+}
+
+const NEXT_STATUS: Partial<Record<EventSummary["status"], { to: EventSummary["status"]; text: string }[]>> = {
+  draft: [{ to: "open", text: "Open entries" }],
+  open: [{ to: "closed", text: "Close entries" }, { to: "draft", text: "Back to draft" }],
+  closed: [{ to: "in_progress", text: "Start event" }, { to: "open", text: "Reopen entries" }],
+  in_progress: [{ to: "completed", text: "Mark completed" }],
+};
+
+function AdminEventInner() {
+  const { id } = useParams();
+  const { data: event, error: loadError, reload } = useApi<AdminEventDetail>(`/admin/events/${id}`);
+  if (loadError) return <Shell><p className="text-ink-muted">{loadError.message}</p></Shell>;
+  if (!event) return <Shell>{null}</Shell>;
+  return <AdminEventView key={event.id} event={event} reload={reload} />;
+}
+
+function AdminEventView({ event, reload }: { event: AdminEventDetail; reload: () => void }) {
+  const [form, setForm] = useState<EventForm>({
+    slug: event.slug,
+    name: event.name,
+    startsOn: event.startsOn ?? "",
+    venue: event.venue ?? "",
+    feeRupees: String(event.feeRupees),
+    teamCap: String(event.teamCap),
+    description: event.description ?? "",
+  });
+  const [cat, setCat] = useState<{ kind: "doubles" | "mixed"; name: string; maxGrade: Grade | "" }>({ kind: "doubles", name: "", maxGrade: "" });
+  const details = useAction();
+  const status = useAction();
+  const cats = useAction();
+
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    void details.run(() => api(`/admin/events/${event.id}`, { method: "PATCH", body: toBody(form) })).then((ok) => ok && reload());
+  };
+  const setStatus = (to: string) =>
+    void status.run(() => api(`/admin/events/${event.id}`, { method: "PATCH", body: { status: to } })).then((ok) => ok && reload());
+  const rate = (undo: boolean) =>
+    void status.run(() => api(`/admin/events/${event.id}/${undo ? "unrate" : "rate"}`, { body: {} })).then((ok) => ok && reload());
+  const addCategory = (e: FormEvent) => {
+    e.preventDefault();
+    void cats
+      .run(() => api(`/admin/events/${event.id}/categories`, { body: { ...cat, maxGrade: cat.maxGrade || null } }))
+      .then((ok) => ok && (setCat({ ...cat, name: "" }), reload()));
+  };
+  const removeCategory = (cid: string) =>
+    void cats.run(() => api(`/admin/categories/${cid}`, { method: "DELETE" })).then((ok) => ok && reload());
+
+  return (
+    <Shell>
+      <Link to="/admin" className="font-mono text-xs uppercase text-ink-label no-underline hover:text-ink">← All events</Link>
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+        <h1 className="m-0 font-display text-[2.25rem] font-normal leading-[1.05]">{event.name}</h1>
+        <Pill tone={event.status === "open" ? "volt" : "muted"}>{STATUS_LABEL[event.status]}</Pill>
+      </div>
+      <p className="mt-3 font-mono text-sm text-ink-label">
+        {event.entries}/{event.teamCap} teams ·{" "}
+        {event.status !== "draft" && <Link to={`/events/${event.slug}`} className="text-ink-soft">Public page</Link>}
+      </p>
+
+      <div className="mt-6 flex flex-wrap gap-3">
+        {NEXT_STATUS[event.status]?.map((s) => (
+          <button key={s.to} type="button" className={s === NEXT_STATUS[event.status]![0] ? btnPrimary : btnSecondary} disabled={status.busy} onClick={() => setStatus(s.to)}>
+            {s.text}
+          </button>
+        ))}
+        {(event.status === "completed" || event.status === "in_progress") && (
+          <button type="button" className={btnPrimary} disabled={status.busy} onClick={() => rate(false)}>Run ratings</button>
+        )}
+        {event.status === "rated" && (
+          <button type="button" className={btnSecondary} disabled={status.busy} onClick={() => rate(true)}>Undo ratings</button>
+        )}
+      </div>
+      <ErrorText>{status.error}</ErrorText>
+
+      <section className="mt-12">
+        <h2 className="m-0 font-display text-2xl font-normal">Categories</h2>
+        <ul className="m-0 mt-3 list-none border-t border-line p-0">
+          {event.categories.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center gap-4 border-b border-line px-2 py-3">
+              <span className="flex-[1_1_200px] font-semibold">{c.name}</span>
+              <span className="font-mono text-xs text-ink-label">
+                {KIND_LABEL[c.kind]} · {c.maxGrade ? `max grade ${c.maxGrade}` : "open"} · {c.entries} teams
+              </span>
+              {c.entries === 0 && (
+                <button type="button" className="cursor-pointer border-0 bg-transparent font-mono text-xs uppercase text-ink-label hover:text-ink" onClick={() => removeCategory(c.id)}>
+                  Remove
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <form onSubmit={addCategory} className="mt-4 flex flex-wrap items-end gap-3">
+          <div className="flex-[1_1_200px]">
+            <label htmlFor="cat-name" className={label}>Name</label>
+            <input id="cat-name" className={`${input} mt-2`} placeholder="Doubles C and below" value={cat.name} onChange={(e) => setCat({ ...cat, name: e.target.value })} required />
+          </div>
+          <div>
+            <label htmlFor="cat-kind" className={label}>Type</label>
+            <select id="cat-kind" className={`${input} mt-2`} value={cat.kind} onChange={(e) => setCat({ ...cat, kind: e.target.value as "doubles" | "mixed" })}>
+              <option value="doubles">Doubles</option>
+              <option value="mixed">Mixed doubles</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="cat-grade" className={label}>Highest grade allowed</label>
+            <select id="cat-grade" className={`${input} mt-2`} value={cat.maxGrade} onChange={(e) => setCat({ ...cat, maxGrade: e.target.value as Grade | "" })}>
+              <option value="">Open (any)</option>
+              {(["A", "B", "C", "D", "E"] as const).map((g) => <option key={g} value={g}>{g}</option>)}
+            </select>
+          </div>
+          <button type="submit" className={btnSecondary} disabled={cats.busy}>Add category</button>
+        </form>
+        <ErrorText>{cats.error}</ErrorText>
+      </section>
+
+      <section className="mt-12">
+        <h2 className="m-0 font-display text-2xl font-normal">Entries</h2>
+        {event.teams.length === 0 && <p className="mt-3 text-ink-label">No entries yet.</p>}
+        {event.categories.map((c) => {
+          const teams = event.teams.filter((t) => t.categoryId === c.id);
+          if (!teams.length) return null;
+          return (
+            <div key={c.id} className="mt-6 overflow-x-auto">
+              <h3 className="m-0 text-lg font-semibold">{c.name}</h3>
+              <table className="mt-2 w-full border-collapse text-left text-sm">
+                <thead className="font-mono text-xs uppercase text-ink-label">
+                  <tr>
+                    <th className="border-b border-line py-2 pr-4 font-normal">Players</th>
+                    <th className="border-b border-line py-2 pr-4 font-normal">Phones</th>
+                    <th className="border-b border-line py-2 pr-4 font-normal">Team rating</th>
+                    <th className="border-b border-line py-2 pr-4 font-normal">Status</th>
+                    <th className="border-b border-line py-2 font-normal">Payment</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {teams.map((t) => (
+                    <tr key={t.id} className={t.status === "withdrawn" || t.status === "removed" ? "text-ink-faint" : ""}>
+                      <td className="border-b border-line py-2.5 pr-4">
+                        {t.players.map((p) => `${p.name} (${p.rating ?? "–"})`).join(" / ")}
+                      </td>
+                      <td className="border-b border-line py-2.5 pr-4 font-mono text-xs">{t.players.map((p) => p.phone).join(", ")}</td>
+                      <td className="border-b border-line py-2.5 pr-4 font-mono">{t.teamRating ? `${t.teamGrade} · ${t.teamRating}` : "–"}</td>
+                      <td className="border-b border-line py-2.5 pr-4">{t.status.replace("_", " ")}</td>
+                      <td className="border-b border-line py-2.5">{t.paymentStatus}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        })}
+      </section>
+
+      <section className="mt-12">
+        <h2 className="m-0 font-display text-2xl font-normal">Details</h2>
+        <form onSubmit={save} className="mt-5">
+          <EventFields form={form} set={setForm} />
+          <ErrorText>{details.error}</ErrorText>
+          <button type="submit" className={`${btnSecondary} mt-6`} disabled={details.busy}>
+            {details.busy ? "Saving…" : "Save details"}
+          </button>
+        </form>
+      </section>
+    </Shell>
+  );
+}

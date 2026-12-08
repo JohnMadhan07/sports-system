@@ -15,9 +15,16 @@ export function AccountLink() {
   const { me, loading } = useSession();
   if (loading) return null;
   return me ? (
-    <Link to="/me" className="text-ink-label no-underline hover:text-ink">
-      {me.name ?? "My profile"}
-    </Link>
+    <span className="flex gap-[26px]">
+      {me.isAdmin && (
+        <Link to="/admin" className="text-ink-label no-underline hover:text-ink">
+          Organiser
+        </Link>
+      )}
+      <Link to="/me" className="text-ink-label no-underline hover:text-ink">
+        {me.name ?? "My profile"}
+      </Link>
+    </span>
   ) : (
     <Link to="/login" className="text-ink-label no-underline hover:text-ink">
       Sign in
@@ -49,5 +56,17 @@ export function ErrorText({ children }: { children: ReactNode }) {
     <p role="alert" className="mt-3 text-sm text-[#ff8a7a]">
       {children}
     </p>
+  );
+}
+
+export function Pill({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "volt" }) {
+  return (
+    <span
+      className={`inline-block rounded-[3px] border px-2 py-1 font-mono text-[11px] uppercase ${
+        tone === "volt" ? "border-volt text-volt" : "border-ink-faint text-ink-soft"
+      }`}
+    >
+      {children}
+    </span>
   );
 }

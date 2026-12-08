@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { BRAND } from "./brand.ts";
+import { Link } from "react-router";
+import { formatDate, type EventSummary } from "./api.ts";
 import { AccountLink } from "./ui.tsx";
+import { useApi } from "./useApi.ts";
 
 const MARQUEE_OUTLINE = "Smash · Rally · Drop · ".repeat(8);
 const MARQUEE_OUTLINE_2 = "Drop · Smash · Rally · ".repeat(8);
@@ -79,6 +82,60 @@ function LiveScore() {
         <Digits value={score.b} side="b" leading={score.b > score.a} tick={score.tick} />
       </div>
       <div className="mt-4 font-mono text-xs text-ink-label">Sample score · live scoring coming soon</div>
+    </div>
+  );
+}
+
+function EventList() {
+  const { data: events, error } = useApi<EventSummary[]>("/events");
+  const upcoming = events?.filter((e) => e.status !== "rated" && e.status !== "completed") ?? [];
+
+  if (!events && !error) return <div className="mt-9 min-h-[100px] border-t border-line" />;
+  if (!upcoming.length) {
+    return (
+      <>
+        <div className="mt-9 border-t border-line">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-2 py-[26px]">
+            <div className="w-[120px] font-mono text-sm text-ink-label">JAN 2027</div>
+            <div className="flex-[1_1_260px]">
+              <div className="text-2xl font-semibold">Season opener</div>
+              <div className="mt-1 text-sm text-ink-label">Doubles and mixed doubles · 24 teams · Chennai</div>
+            </div>
+            <div className="rounded-[3px] border border-volt px-2.5 py-1.5 font-mono text-xs text-volt">BADMINTON · RANKED</div>
+            <span className="rounded border-[1.5px] border-line-strong px-5 py-3 text-sm font-semibold text-ink-soft">Entries open soon</span>
+          </div>
+        </div>
+        <p className="mt-5 font-mono text-[13px] text-ink-label">Date and venue will be announced here first.</p>
+      </>
+    );
+  }
+  return (
+    <div className="mt-9 border-t border-line">
+      {upcoming.map((e) => (
+        <div key={e.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-2 py-[26px] hover:bg-surface-hover">
+          <div className="w-[120px] font-mono text-sm uppercase text-ink-label">{formatDate(e.startsOn, { day: "numeric", month: "short" })}</div>
+          <div className="flex-[1_1_260px]">
+            <div className="text-2xl font-semibold">{e.name}</div>
+            <div className="mt-1 text-sm text-ink-label">
+              {[...new Set(e.categories?.map((c) => (c.kind === "mixed" ? "Mixed doubles" : "Doubles")))].join(" and ")} · {e.teamCap} teams
+              {e.venue ? ` · ${e.venue}` : ""}
+            </div>
+          </div>
+          <div className="rounded-[3px] border border-volt px-2.5 py-1.5 font-mono text-xs text-volt">
+            {e.registrationOpen ? `${e.spotsLeft} PLACES LEFT` : e.status === "open" ? "FULL" : "ENTRIES CLOSED"}
+          </div>
+          <Link
+            to={`/events/${e.slug}`}
+            className={
+              e.registrationOpen
+                ? "rounded bg-volt px-5 py-3 text-sm font-semibold text-on-volt no-underline shadow-glow-sm hover:bg-volt-hover"
+                : "rounded border-[1.5px] border-line-strong px-5 py-3 text-sm font-semibold text-ink-soft no-underline hover:border-ink-faint"
+            }
+          >
+            {e.registrationOpen ? "Enter now" : "View event"}
+          </Link>
+        </div>
+      ))}
     </div>
   );
 }
@@ -271,20 +328,7 @@ export default function App() {
 
         <section id="events" className="mx-auto max-w-[1320px] scroll-mt-6 px-6 pb-10 pt-[110px] sm:px-8">
           <h2 className={sectionTitle}>Events</h2>
-          <div className="mt-9 border-t border-line">
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-2 py-[26px] hover:bg-surface-hover">
-              <div className="w-[120px] font-mono text-sm text-ink-label">JAN 2027</div>
-              <div className="flex-[1_1_260px]">
-                <div className="text-2xl font-semibold">Season opener</div>
-                <div className="mt-1 text-sm text-ink-label">Doubles and mixed doubles · 24 teams · Chennai</div>
-              </div>
-              <div className="rounded-[3px] border border-volt px-2.5 py-1.5 font-mono text-xs text-volt">BADMINTON · RANKED</div>
-              <span className="rounded border-[1.5px] border-line-strong px-5 py-3 text-sm font-semibold text-ink-soft">
-                Entries open soon
-              </span>
-            </div>
-          </div>
-          <p className="mt-5 font-mono text-[13px] text-ink-label">Date and venue will be announced here first.</p>
+          <EventList />
         </section>
 
         <Leaderboard />
