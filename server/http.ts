@@ -11,11 +11,24 @@ export class HttpError extends Error {
   }
 }
 
+// Friendly names for request fields in validation errors shown to people.
+const FIELD_NAMES: Record<string, string> = {
+  slug: "Link name",
+  name: "Name",
+  startsOn: "Date",
+  feeRupees: "Fee",
+  teamCap: "Team cap",
+  partnerPhone: "Partner's number",
+  maxGrade: "Grade limit",
+};
+
 export function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T> {
   const result = schema.safeParse(value);
   if (!result.success) {
     const issue = result.error.issues[0];
-    throw new HttpError(400, issue ? `${issue.path.join(".") || "body"}: ${issue.message}` : "Invalid request", "invalid");
+    const field = issue?.path.join(".") ?? "";
+    const name = FIELD_NAMES[field] ?? field;
+    throw new HttpError(400, issue ? `${name ? `${name}: ` : ""}${issue.message}` : "Invalid request", "invalid");
   }
   return result.data;
 }

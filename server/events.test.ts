@@ -30,7 +30,11 @@ test("events, categories and pair registration", { skip: !url && "TEST_DATABASE_
   const ev = await admin.call("/admin/events", { body: { slug: "season-opener", name: "Season opener", startsOn: "2027-01-10", venue: "Chennai", feeRupees: 0, teamCap: 3 } });
   assert.equal(ev.status, 201, JSON.stringify(ev.body));
   const id = ev.body.id;
-  assert.equal((await admin.call("/admin/events", { body: { slug: "season-opener", name: "Dup" } })).status, 409);
+  const auto = await admin.call("/admin/events", { body: { name: "Season Opener · Feb 2027!" } });
+  assert.equal(auto.body.slug, "season-opener-feb-2027", "link made from the name");
+  assert.equal((await admin.call("/admin/events", { body: { name: "Season Opener · Feb 2027" } })).body.slug, "season-opener-feb-2027-2", "taken links get a number");
+  assert.equal((await admin.call("/admin/events", { body: { slug: "Season Opener", name: "Dup" } })).body.slug, "season-opener-2", "typed links are cleaned up");
+  assert.match((await admin.call("/admin/events", { body: { name: "Big", teamCap: 1 } })).body.error, /^Team cap: /);
 
   // Draft is hidden; can't open without categories.
   assert.equal((await a!.call("/events/season-opener")).status, 404);

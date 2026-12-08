@@ -8,7 +8,7 @@ export const btnPrimary =
 export const btnSecondary =
   "inline-flex min-h-11 cursor-pointer items-center justify-center rounded border-[1.5px] border-line-strong bg-transparent px-[26px] py-3 text-base font-medium text-ink no-underline hover:border-ink-faint";
 export const input =
-  "min-h-12 w-full rounded border border-line-strong bg-surface px-4 py-3 text-base text-ink placeholder:text-ink-faint focus:border-volt focus:outline-none";
+  "min-h-12 w-full min-w-0 max-w-full appearance-none [&::-webkit-date-and-time-value]:text-left rounded border border-line-strong bg-surface px-4 py-3 text-base text-ink placeholder:text-ink-faint focus:border-volt focus:outline-none";
 export const label = "font-mono text-xs uppercase text-ink-label";
 
 export function AccountLink() {

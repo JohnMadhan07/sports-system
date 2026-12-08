@@ -86,3 +86,14 @@ export function startingRating(answers: SignupAnswers): number {
   }
   return Math.min(START_MAX, Math.max(START_MIN, r));
 }
+
+/** "Season Opener · Feb 2027!" -> "season-opener-feb-2027" (used for event links). */
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/g, "");
+}

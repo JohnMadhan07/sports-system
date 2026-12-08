@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import type { Grade } from "../../../shared/rating.ts";
+import { slugify, type Grade } from "../../../shared/rating.ts";
 import { api, ApiError, formatDate, KIND_LABEL, type AdminEventDetail, type EventSummary } from "../api.ts";
 import { useSession } from "../session.tsx";
 import { useApi } from "../useApi.ts";
@@ -45,7 +45,7 @@ function useAction() {
 
 type EventForm = { slug: string; name: string; startsOn: string; venue: string; feeRupees: string; teamCap: string; description: string };
 
-function EventFields({ form, set }: { form: EventForm; set: (f: EventForm) => void }) {
+function EventFields({ form, set, editing }: { form: EventForm; set: (f: EventForm) => void; editing?: boolean }) {
   const field = (key: keyof EventForm, text: string, props: Record<string, unknown> = {}) => (
     <div>
       <label htmlFor={key} className={label}>{text}</label>
@@ -55,7 +55,16 @@ function EventFields({ form, set }: { form: EventForm; set: (f: EventForm) => vo
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
       {field("name", "Name", { required: true, minLength: 3 })}
-      {field("slug", "Link name", { required: true, pattern: "[a-z0-9-]{3,60}", placeholder: "season-opener" })}
+      {editing ? (
+        field("slug", "Link name", { required: true, placeholder: "season-opener" })
+      ) : (
+        <div>
+          <span className={label}>Link</span>
+          <p className="mt-2 flex min-h-12 items-center break-all font-mono text-sm text-ink-soft">
+            /events/{slugify(form.name) || "…"}
+          </p>
+        </div>
+      )}
       {field("startsOn", "Date", { type: "date" })}
       {field("venue", "Venue")}
       {field("feeRupees", "Fee per team (₹)", { type: "number", min: 0, required: true })}
@@ -68,8 +77,8 @@ function EventFields({ form, set }: { form: EventForm; set: (f: EventForm) => vo
   );
 }
 
-const toBody = (f: EventForm) => ({
-  slug: f.slug.trim(),
+const toBody = (f: EventForm, editing = false) => ({
+  slug: editing ? slugify(f.slug) : undefined,
   name: f.name.trim(),
   startsOn: f.startsOn || null,
   venue: f.venue.trim() || null,
@@ -171,7 +180,7 @@ function AdminEventView({ event, reload }: { event: AdminEventDetail; reload: ()
 
   const save = (e: FormEvent) => {
     e.preventDefault();
-    void details.run(() => api(`/admin/events/${event.id}`, { method: "PATCH", body: toBody(form) })).then((ok) => ok && reload());
+    void details.run(() => api(`/admin/events/${event.id}`, { method: "PATCH", body: toBody(form, true) })).then((ok) => ok && reload());
   };
   const setStatus = (to: string) =>
     void status.run(() => api(`/admin/events/${event.id}`, { method: "PATCH", body: { status: to } })).then((ok) => ok && reload());
@@ -295,7 +304,7 @@ function AdminEventView({ event, reload }: { event: AdminEventDetail; reload: ()
       <section className="mt-12">
         <h2 className="m-0 font-display text-2xl font-normal">Details</h2>
         <form onSubmit={save} className="mt-5">
-          <EventFields form={form} set={setForm} />
+          <EventFields form={form} set={setForm} editing />
           <ErrorText>{details.error}</ErrorText>
           <button type="submit" className={`${btnSecondary} mt-6`} disabled={details.busy}>
             {details.busy ? "Saving…" : "Save details"}

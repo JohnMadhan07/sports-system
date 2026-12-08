@@ -4,6 +4,7 @@ import { requireAdmin } from "./auth.js";
 import { getPool } from "./db.js";
 import { categoriesOf, eventJson, getEvent, teamsOf, withTx } from "./events.js";
 import { HttpError, parse } from "./http.js";
+import { slugify } from "../shared/rating.js";
 import { rebuildRatings, setEventRated } from "./rating/rebuild.js";
 
 export const adminRouter = Router();
@@ -33,7 +34,10 @@ adminRouter.post("/ratings/rebuild", async (_req, res) => {
 const EVENT_STATUSES = ["draft", "open", "closed", "in_progress", "completed"] as const;
 
 const eventFields = {
-  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{3,60}$/, "use 3-60 lowercase letters, numbers and dashes"),
+  slug: z
+    .string()
+    .transform(slugify)
+    .refine((v) => v.length >= 3, "use at least 3 letters or numbers"),
   name: z.string().trim().min(3).max(100),
   description: z.string().trim().max(2000).nullable(),
   startsOn: z.iso.date().nullable(),
@@ -43,6 +47,7 @@ const eventFields = {
 };
 const createEventSchema = z.object({
   ...eventFields,
+  slug: eventFields.slug.optional(),
   description: eventFields.description.optional(),
   startsOn: eventFields.startsOn.optional(),
   venue: eventFields.venue.optional(),
@@ -66,11 +71,19 @@ adminRouter.get("/events", async (_req, res) => {
 
 adminRouter.post("/events", async (req, res) => {
   const b = parse(createEventSchema, req.body);
+  // Link name: given, or made from the event name; a number is added if it's taken.
+  let base = b.slug ?? slugify(b.name);
+  if (base.length < 3) base = base ? `event-${base}` : "event";
+  const taken = new Set(
+    (await getPool().query<{ slug: string }>("select slug from events where slug like $1", [`${base}%`])).rows.map((r) => r.slug),
+  );
+  let slug = base;
+  for (let n = 2; taken.has(slug); n++) slug = `${base.slice(0, 56)}-${n}`;
   const { rows } = await getPool()
     .query<{ id: string }>(
       `insert into events (slug, name, description, starts_on, venue, fee_paise, team_cap)
        values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-      [b.slug, b.name, b.description ?? null, b.startsOn ?? null, b.venue ?? null, b.feeRupees * 100, b.teamCap],
+      [slug, b.name, b.description ?? null, b.startsOn ?? null, b.venue ?? null, b.feeRupees * 100, b.teamCap],
     )
     .catch((err) => {
       if (err.code === "23505") throw new HttpError(409, "That link name is taken.", "slug_taken");
