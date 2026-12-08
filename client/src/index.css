@@ -1,6 +1,90 @@
 @import "tailwindcss";
 
+/* Brand kit tokens (Kinetic Marquee): warm near-black, one volt light. */
+@theme {
+  --color-volt: #ffe500;
+  --color-volt-hover: #fff27a;
+  --color-on-volt: #0b0b0a;
+  --color-bg: #0b0b0a;
+  --color-surface: #141412;
+  --color-surface-raised: #1e1e1b;
+  --color-surface-hover: #151513;
+  --color-line: #2b2b26;
+  --color-line-strong: #3a3a33;
+  --color-line-digit: #33332d;
+  --color-ink: #f5f4ec;
+  --color-ink-soft: #c9c7ba;
+  --color-ink-muted: #a9a79a;
+  --color-ink-label: #a3a194;
+  --color-ink-faint: #5a5a50;
+  --color-tier-master: #d9d27a;
+  --color-tier-master-border: #5a5a3a;
+
+  --font-display: "Dela Gothic One", "Arial Black", sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+
+  --shadow-glow-sm: 0 0 20px rgba(255, 229, 0, 0.5);
+  --shadow-glow-md: 0 0 26px rgba(255, 229, 0, 0.55);
+  --shadow-glow-lg: 0 0 40px rgba(255, 229, 0, 0.45);
+  --shadow-glow-card: 0 0 30px rgba(255, 229, 0, 0.18);
+}
+
 :root {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color-scheme: light dark;
+  color-scheme: dark;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+}
+
+::selection {
+  background: var(--color-volt);
+  color: var(--color-on-volt);
+}
+
+.text-glow {
+  text-shadow: 0 0 22px rgba(255, 229, 0, 0.7), 0 0 60px rgba(255, 229, 0, 0.35);
+}
+.text-glow-sm {
+  text-shadow: 0 0 18px rgba(255, 229, 0, 0.5);
+}
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--color-line-strong);
+}
+
+@keyframes mq-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes mq-right {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+@keyframes flip-in {
+  from { transform: rotateX(90deg); }
+  to { transform: rotateX(0); }
+}
+
+.mq-l { animation: mq-left 38s linear infinite; }
+.mq-r { animation: mq-right 44s linear infinite; }
+.mq-f { animation: mq-left 26s linear infinite; }
+.live-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
+.digit { animation: flip-in 0.35s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .mq-l, .mq-r, .mq-f, .live-dot, .digit { animation: none; }
 }
