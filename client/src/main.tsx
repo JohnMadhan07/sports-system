@@ -1,11 +1,28 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { BrowserRouter, Route, Routes } from "react-router";
 import App from "./App.tsx";
 import "./index.css";
+import Login from "./pages/Login.tsx";
+import Onboarding from "./pages/Onboarding.tsx";
+import { MyProfile, PublicProfile } from "./pages/Profile.tsx";
+import { SessionProvider } from "./session.tsx";
+import { Shell } from "./ui.tsx";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <SessionProvider>
+        <Routes>
+          <Route path="/" element={<App />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/welcome" element={<Onboarding />} />
+          <Route path="/me" element={<MyProfile />} />
+          <Route path="/p/:id" element={<PublicProfile />} />
+          <Route path="*" element={<Shell><p className="text-ink-muted">Page not found.</p></Shell>} />
+        </Routes>
+      </SessionProvider>
+    </BrowserRouter>
   </StrictMode>,
 );
 

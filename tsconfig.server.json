@@ -13,5 +13,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["server", "api", "client/vite.config.ts"]
+  "include": ["server", "api", "shared", "client/vite.config.ts"]
 }

@@ -2,10 +2,10 @@
 
 Verified badminton ratings, tournaments and leagues for the Chennai circuit.
 The MVP covers ranked **Doubles** and **Mixed Doubles**, with each player shown as a
-grade (A–E) plus a number (for example `C · 4.37`), computed with Glicko-2.
+grade (A–E) plus a number (for example `C · 1612`), computed with Glicko-2.
 
-This repo is a clean **PERN** scaffold: a placeholder landing page, an installable
-PWA shell, and an Express API with a Postgres health check. No features yet.
+See [docs/MVP-SPEC.md](docs/MVP-SPEC.md) for scope and [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md)
+for the 7-day build plan and progress.
 
 ## Stack
 
@@ -29,17 +29,39 @@ npm run dev             # web on http://localhost:5173, API on http://localhost:
 Vite proxies `/api/*` to the Express server in development, so the client always
 calls relative `/api/...` URLs.
 
-Other scripts: `npm run build`, `npm run typecheck`, `npm run lint`.
+Other scripts: `npm run build`, `npm run typecheck`, `npm run lint`, `npm test`.
+
+### Database migrations
+
+SQL files in `server/migrations/` are applied in name order and recorded in `schema_migrations`:
+
+```bash
+npm run migrate          # uses DATABASE_URL from .env
+```
+
+`npm test` runs unit tests; set `TEST_DATABASE_URL` to a migrated throwaway database to also run the API
+integration test.
+
+### Login (phone OTP)
+
+No SMS provider is wired yet. With `SMS_PROVIDER` unset the API logs the code and returns it to the
+client, which shows it on the sign-in screen as **test mode**. Numbers in `ADMIN_PHONES` become
+organisers when they sign in.
 
 ## Layout
 
 ```
 client/              React app (Vite root)
   index.html
-  src/               App.tsx, main.tsx, styles
+  src/               App.tsx (landing), main.tsx (routes), pages/, session.tsx, api.ts, ui.tsx
   public/            manifest.webmanifest, sw.js, icons
+shared/              rating display rules + sign-up mapping, used by client and server
 server/
   app.ts             Express app and routes
+  auth.ts            phone OTP login, sessions, requireAuth/requireAdmin
+  players.ts         /api/me (profile, onboarding) and /api/players/:id
+  sms.ts             OTP delivery (log provider until SMS is chosen)
+  migrations/        SQL migrations, applied by migrate.ts
   db.ts              Postgres pool (reads DATABASE_URL)
   dev.ts             local server (app.listen)
 api/

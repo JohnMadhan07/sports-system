@@ -1,0 +1,53 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { BRAND } from "./brand.ts";
+import { useSession } from "./session.tsx";
+
+export const btnPrimary =
+  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded border-0 bg-volt px-7 py-3.5 text-base font-semibold text-on-volt no-underline shadow-glow-md hover:bg-volt-hover disabled:cursor-not-allowed disabled:opacity-50";
+export const btnSecondary =
+  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded border-[1.5px] border-line-strong bg-transparent px-[26px] py-3 text-base font-medium text-ink no-underline hover:border-ink-faint";
+export const input =
+  "min-h-12 w-full rounded border border-line-strong bg-surface px-4 py-3 text-base text-ink placeholder:text-ink-faint focus:border-volt focus:outline-none";
+export const label = "font-mono text-xs uppercase text-ink-label";
+
+export function AccountLink() {
+  const { me, loading } = useSession();
+  if (loading) return null;
+  return me ? (
+    <Link to="/me" className="text-ink-label no-underline hover:text-ink">
+      {me.name ?? "My profile"}
+    </Link>
+  ) : (
+    <Link to="/login" className="text-ink-label no-underline hover:text-ink">
+      Sign in
+    </Link>
+  );
+}
+
+export function Shell({ children, narrow }: { children: ReactNode; narrow?: boolean }) {
+  return (
+    <div className="min-h-screen bg-bg text-ink">
+      <nav className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-6 py-[26px] sm:px-8">
+        <Link to="/" className="font-display text-2xl uppercase text-volt no-underline">
+          {BRAND}
+        </Link>
+        <div className="font-mono text-[13px] uppercase">
+          <AccountLink />
+        </div>
+      </nav>
+      <main id="main" className={`mx-auto px-6 pb-24 pt-6 sm:px-8 ${narrow ? "max-w-[520px]" : "max-w-[1000px]"}`}>
+        {children}
+      </main>
+    </div>
+  );
+}
+
+export function ErrorText({ children }: { children: ReactNode }) {
+  if (!children) return null;
+  return (
+    <p role="alert" className="mt-3 text-sm text-[#ff8a7a]">
+      {children}
+    </p>
+  );
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BRAND } from "./brand.ts";
+import { AccountLink } from "./ui.tsx";
 
 const MARQUEE_OUTLINE = "Smash · Rally · Drop · ".repeat(8);
 const MARQUEE_OUTLINE_2 = "Drop · Smash · Rally · ".repeat(8);
@@ -226,6 +227,7 @@ export default function App() {
           <a href="#events" className="hidden text-ink-label no-underline hover:text-ink sm:inline">Events</a>
           <a href="#leaderboard" className="hidden text-ink-label no-underline hover:text-ink sm:inline">Leaderboard</a>
           <a href="#grades" className="hidden text-ink-label no-underline hover:text-ink sm:inline">Grades</a>
+          <AccountLink />
           <a href="#events" className="rounded bg-volt px-[18px] py-[11px] font-medium text-on-volt no-underline shadow-glow-sm hover:bg-volt-hover">
             Play season one
           </a>
