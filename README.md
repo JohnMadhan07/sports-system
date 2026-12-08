@@ -4,40 +4,59 @@ Verified badminton ratings, tournaments and leagues for the Chennai circuit.
 The MVP covers ranked **Doubles** and **Mixed Doubles**, with each player shown as a
 grade (A–E) plus a number (for example `C · 4.37`), computed with Glicko-2.
 
-This repo is currently a clean scaffold: a placeholder landing page and an
-installable PWA shell. No features yet.
+This repo is a clean **PERN** scaffold: a placeholder landing page, an installable
+PWA shell, and an Express API with a Postgres health check. No features yet.
 
 ## Stack
 
-| Piece    | Choice                                   | Status      |
-| -------- | ---------------------------------------- | ----------- |
-| Web app  | Next.js (App Router, TypeScript), PWA    | scaffolded  |
-| Styling  | Tailwind CSS                             | scaffolded  |
-| Database | Postgres on Neon                         | not yet     |
-| Payments | Razorpay                                 | not yet     |
-| Hosting  | Vercel                                   | deployed    |
+| Layer    | Choice                                         |
+| -------- | ---------------------------------------------- |
+| Postgres | Neon (Singapore region), via `pg`              |
+| Express  | Express 5 API under `/api`                     |
+| React    | React 19 + Vite + Tailwind CSS, PWA            |
+| Node     | Node 22+, TypeScript                           |
+| Hosting  | Vercel: static client + Express as a function  |
+| Payments | Razorpay (not wired yet)                       |
 
 ## Getting started
 
 ```bash
+cp .env.example .env    # paste the Neon pooled connection string into DATABASE_URL
 npm install
-npm run dev      # http://localhost:3000
-npm run build    # production build
-npm run lint
+npm run dev             # web on http://localhost:5173, API on http://localhost:3001
 ```
 
-## Project layout
+Vite proxies `/api/*` to the Express server in development, so the client always
+calls relative `/api/...` URLs.
+
+Other scripts: `npm run build`, `npm run typecheck`, `npm run lint`.
+
+## Layout
 
 ```
-src/app/
-  layout.tsx       root layout, metadata, service worker registration
-  page.tsx         placeholder landing page
-  manifest.ts      web app manifest (PWA)
-  sw-register.tsx  registers /sw.js in production
-public/
-  sw.js            minimal service worker (no offline caching yet)
-  icon-*.png       app icons
+client/              React app (Vite root)
+  index.html
+  src/               App.tsx, main.tsx, styles
+  public/            manifest.webmanifest, sw.js, icons
+server/
+  app.ts             Express app and routes
+  db.ts              Postgres pool (reads DATABASE_URL)
+  dev.ts             local server (app.listen)
+api/
+  index.ts           Vercel entry: exports the Express app
+vercel.json          build settings, /api rewrite, SPA fallback, region sin1
 ```
+
+## Deployment
+
+Pushes to `main` deploy to production on Vercel. `vercel.json` builds the client
+into `client/dist`, routes every `/api/*` request to the Express app (running as a
+Vercel Function in Singapore, next to the Neon database), and falls back to
+`index.html` for client-side routes. `DATABASE_URL` is set in the Vercel project's
+environment variables.
+
+`GET /api/health` returns `{ ok: true, db: "connected" }` when the API can reach
+Postgres.
 
 ## Rating design (planned)
 
