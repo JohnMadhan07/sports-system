@@ -79,14 +79,31 @@ Vercel Function in Singapore, next to the Neon database), and falls back to
 `index.html` for client-side routes. `DATABASE_URL` is set in the Vercel project's
 environment variables.
 
-`GET /api/health` returns `{ ok: true, db: "connected" }` when the API can reach
-Postgres.
+Environment variables (Vercel project settings):
 
-## Rating design (planned)
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Neon pooled connection string |
+| `OTP_SECRET` | HMAC key for login codes |
+| `ADMIN_PHONES` | Comma-separated numbers that become organisers on sign-in |
+| `SMS_PROVIDER` | Not set yet: login runs in test mode and shows the code on screen |
 
-- Glicko-2, batch-updated per event; team strength is the partners' average,
-  each player updated by their own rating deviation.
-- Separate Doubles and Mixed ratings, same engine.
-- Grade bands: E < 3, D 3–3.99, C 4–4.99, B 5–5.99, A 6+.
-- Full game scores are recorded from day one so ratings can be replayed if
-  parameters change.
+`GET /api/health` returns `{ ok: true, db: "connected", migrations: n }` when the API can reach
+Postgres. New SQL files in `server/migrations/` must be applied to Neon (`npm run migrate`) before
+the code that needs them is deployed.
+
+## Running an event (organiser)
+
+1. `/admin` → create the event (draft) and add categories (Doubles or Mixed, optional grade limit).
+2. Open entries. Players enter as pairs from the event page; the cap is shared by all categories.
+3. Review entries: mark paid (online payment isn't wired yet), remove, or set seeds.
+4. Close entries → **Make group draw** per category → enter scores → **Make Main and Plate** →
+   enter knockout scores.
+5. Mark completed → **Run ratings**. Profiles, the leaderboard and share cards update.
+   **Undo ratings** reverts and replays if a score needs fixing.
+
+## Rating system
+
+See [docs/RATING-ENGINE.md](docs/RATING-ENGINE.md): Glicko-2 per event on the thousands scale,
+doubles by team average with each player's own RD, 60/40 score margin, separate Doubles and Mixed
+ratings, grades A (1900+) to E (below 1300), replayable from match history.

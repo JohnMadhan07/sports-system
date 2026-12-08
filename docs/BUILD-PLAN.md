@@ -11,7 +11,7 @@ scores are entered by the organiser after the event or copied from a Google Shee
 | 4 | Razorpay order, checkout and webhook (stubbed until keys); organiser entry review, starting-rating overrides, move up or remove a team | Skipped for now (Dec 8). Organiser can already mark a team paid, remove it, or set a seed |
 | 5 | Draw generator: seeded groups of 3–4, Main and Plate knockouts, seed overrides; score entry with corrections as new result versions | Done |
 | 6 | Close event and run ratings; per-match deltas and Provisional label on profiles; real public leaderboard replacing the landing mock, filterable by grade | Done (plus /events and /leaderboard pages and top-nav links) |
-| 7 | Story-size share card; PWA polish; end-to-end run on production with a demo event; cleanup | |
+| 7 | Story-size share card; PWA polish; end-to-end run on production with a demo event; cleanup | Done |
 
 ## Rules as built
 
@@ -31,3 +31,11 @@ Plate = everyone else; top seeds get byes when the count isn't a power of two. S
 a new result version. Knockout winners move on automatically; a result can't be changed once the next
 round is played, and group results lock once knockouts are drawn (redo the knockouts to change them).
 The draw can be remade until the first result is in.
+
+## Still to do before launch
+
+- Day 4: Razorpay payments (order, checkout, webhook, refunds). Until then the organiser marks teams paid.
+- Real SMS for login codes (test mode shows the code on screen, so anyone can sign in as any number).
+- Organiser override of a player's starting rating (sign-up mapping is still a first proposal).
+- Player photos (needs file storage); the share card uses the name only.
+- Brand name, then replace "Sports System" (see client/src/brand.ts).

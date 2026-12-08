@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { api, ApiError, formatDate, type PlayerMatch, type PlayerRating, type PublicPlayer } from "../api.ts";
+import { ShareCardButton } from "../ShareCard.tsx";
 import { useApi } from "../useApi.ts";
 import { useSession } from "../session.tsx";
 import { Shell, btnSecondary } from "../ui.tsx";
@@ -107,6 +108,7 @@ function PlayerView({ player, own }: { player: Pick<PublicPlayer, "id" | "name" 
         Ratings change only after ranked events, from verified results. A rating stays provisional for the first 3 events.
         Category entry uses the highest grade in the last 12 months.
       </p>
+      <ShareCardButton name={player.name} playerId={player.id} ratings={player.ratings} />
       <MatchHistory playerId={player.id} />
     </>
   );
