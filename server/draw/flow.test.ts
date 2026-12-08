@@ -89,4 +89,27 @@ test("draw, results, knockouts and rating a whole event", { skip: !url && "TEST_
   assert.equal(rated.status, 200, JSON.stringify(rated.body));
   assert.equal(rated.body.players.doubles, 18);
   assert.equal((await score(final.id, { games: [[21, 1], [21, 1]] })).body.code, "rated");
+
+  // Leaderboard and match history.
+  const board = (await admin.call("/leaderboard?kind=doubles")).body;
+  assert.equal(board.length, 18);
+  assert.ok(board.every((r: any, i: number) => i === 0 || r.rating <= board[i - 1].rating), "sorted by rating");
+  assert.equal(board[0].rank, 1);
+  assert.ok(board.every((r: any) => r.provisional && r.matches >= 1));
+  assert.equal((await admin.call("/leaderboard?kind=mixed")).body.length, 0);
+  const grade = board[0].grade;
+  const filtered = (await admin.call(`/leaderboard?kind=doubles&grade=${grade}`)).body;
+  assert.ok(filtered.length >= 1 && filtered.every((r: any) => r.grade === grade));
+  assert.equal(filtered[0].rank, 1, "rank is overall");
+
+  const champ = board[0].playerId;
+  const hist = (await admin.call(`/players/${champ}/matches`)).body;
+  assert.ok(hist.length >= 3);
+  assert.equal(hist[0].event.name, "Draw test");
+  assert.ok(hist.every((m: any) => m.partner.name && m.opponents.length === 2 && typeof m.delta === "number"));
+  const won = hist.filter((m: any) => m.won);
+  assert.ok(won.every((m: any) => m.delta > 0), "winner always gains");
+  const total = hist.reduce((s: number, m: any) => s + m.delta, 0);
+  const profile = (await admin.call(`/players/${champ}`)).body;
+  assert.ok(Math.abs(profile.ratings[0].lastChange - total) <= hist.length, "match deltas add up to the event change");
 });

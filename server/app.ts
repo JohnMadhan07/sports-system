@@ -4,6 +4,7 @@ import { authRouter, loadSession } from "./auth.js";
 import { getPool } from "./db.js";
 import { eventsRouter } from "./events.js";
 import { errorHandler } from "./http.js";
+import { leaderboardRouter, playerMatchesRoute } from "./leaderboard.js";
 import { meRouter, playersRouter } from "./players.js";
 
 export const app = express();
@@ -30,7 +31,8 @@ app.get("/api/health", async (_req, res) => {
 app.use("/api", loadSession);
 app.use("/api/auth", authRouter);
 app.use("/api/me", meRouter);
-app.use("/api/players", playersRouter);
+app.use("/api/players", playerMatchesRoute, playersRouter);
+app.use("/api/leaderboard", leaderboardRouter);
 app.use("/api/events", eventsRouter);
 app.use("/api/admin", adminRouter);
 

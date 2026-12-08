@@ -10,7 +10,7 @@ scores are entered by the organiser after the event or copied from a Google Shee
 | 3 | Events and categories with grade limits (organiser); pair registration by partner phone; peak-grade eligibility check; auto-close at 24 teams per event | Done |
 | 4 | Razorpay order, checkout and webhook (stubbed until keys); organiser entry review, starting-rating overrides, move up or remove a team | Skipped for now (Dec 8). Organiser can already mark a team paid, remove it, or set a seed |
 | 5 | Draw generator: seeded groups of 3–4, Main and Plate knockouts, seed overrides; score entry with corrections as new result versions | Done |
-| 6 | Close event and run ratings; per-match deltas and Provisional label on profiles; real public leaderboard replacing the landing mock, filterable by grade | |
+| 6 | Close event and run ratings; per-match deltas and Provisional label on profiles; real public leaderboard replacing the landing mock, filterable by grade | Done (plus /events and /leaderboard pages and top-nav links) |
 | 7 | Story-size share card; PWA polish; end-to-end run on production with a demo event; cleanup | |
 
 ## Rules as built

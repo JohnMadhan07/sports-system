@@ -15,7 +15,7 @@ import { requireAuth } from "./auth.js";
 import { getPool } from "./db.js";
 import { HttpError, parse } from "./http.js";
 
-type RatingRow = { kind: RatingKind; rating: number; rd: number; events_played: number; peak: number };
+type RatingRow = { kind: RatingKind; rating: number; rd: number; events_played: number; peak: number; last_change: number | null };
 
 /** Current ratings plus the 12-month peak (which decides category eligibility). */
 async function ratingsFor(playerId: string) {
@@ -24,7 +24,9 @@ async function ratingsFor(playerId: string) {
             greatest(r.rating, coalesce((
               select max(h.rating_after) from rating_history h
                where h.player_id = r.player_id and h.kind = r.kind and h.rated_at > now() - interval '12 months'
-            ), r.rating)) as peak
+            ), r.rating)) as peak,
+            (select h.rating_after - h.rating_before from rating_history h
+              where h.player_id = r.player_id and h.kind = r.kind order by h.rated_at desc limit 1) as last_change
        from ratings r where r.player_id = $1 order by r.kind`,
     [playerId],
   );
@@ -36,6 +38,7 @@ async function ratingsFor(playerId: string) {
     peakGrade: gradeOf(r.peak),
     eventsPlayed: r.events_played,
     provisional: r.events_played < PROVISIONAL_EVENTS,
+    lastChange: r.last_change == null ? null : Math.round(r.last_change),
   }));
 }
 

@@ -30,6 +30,24 @@ export type PlayerRating = {
   peakGrade: Grade;
   eventsPlayed: number;
   provisional: boolean;
+  /** Change at the player's latest rated event (null before any). */
+  lastChange: number | null;
+};
+
+export type PlayerMatch = {
+  matchId: string;
+  kind: RatingKind;
+  event: { name: string; slug: string; date: string };
+  category: string;
+  stage: "group" | "main" | "plate";
+  round: number;
+  groupLabel: string | null;
+  partner: { id: string; name: string };
+  opponents: { id: string; name: string }[];
+  games: [number, number][];
+  outcome: "completed" | "retired" | "walkover";
+  won: boolean;
+  delta: number;
 };
 
 export type Me = {

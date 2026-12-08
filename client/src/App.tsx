@@ -3,6 +3,7 @@ import { BRAND } from "./brand.ts";
 import { Link } from "react-router";
 import { formatDate, type EventSummary } from "./api.ts";
 import { AccountLink } from "./ui.tsx";
+import { Leaderboard } from "./Leaderboard.tsx";
 import { useApi } from "./useApi.ts";
 
 const MARQUEE_OUTLINE = "Smash · Rally · Drop · ".repeat(8);
@@ -33,7 +34,6 @@ const STEPS = [
   { title: "Watch your grade move", body: "Your rating updates after every ranked event." },
 ];
 
-type Category = "doubles" | "mixed";
 
 function Digits({ value, side, leading, tick }: { value: number; side: string; leading: boolean; tick: number }) {
   const s = String(value).padStart(2, "0");
@@ -140,126 +140,6 @@ function EventList() {
   );
 }
 
-type BoardRow = { name: string; rating: number; change: number; played: number };
-
-// Mock leaderboard shown until real ratings exist. Labelled as sample data on the page.
-const SAMPLE_BOARD: Record<Category, BoardRow[]> = {
-  doubles: [
-    { name: "Karthik Subramanian", rating: 1962, change: 14, played: 18 },
-    { name: "Arvind Raghavan", rating: 1918, change: 9, played: 15 },
-    { name: "Vignesh Murugan", rating: 1874, change: -12, played: 21 },
-    { name: "Pradeep Natarajan", rating: 1821, change: 23, played: 12 },
-    { name: "Sanjay Krishnan", rating: 1776, change: 0, played: 16 },
-    { name: "Harish Venkatesan", rating: 1708, change: -19, played: 14 },
-    { name: "Rahul Iyer", rating: 1684, change: 126, played: 9 },
-    { name: "Manoj Balaji", rating: 1612, change: 18, played: 11 },
-  ],
-  mixed: [
-    { name: "Divya Ramesh", rating: 1931, change: 21, played: 14 },
-    { name: "Karthik Subramanian", rating: 1887, change: 11, played: 13 },
-    { name: "Priya Shankar", rating: 1843, change: -16, played: 17 },
-    { name: "Aishwarya Senthil", rating: 1795, change: 34, played: 10 },
-    { name: "Naveen Kumar", rating: 1722, change: -27, played: 12 },
-    { name: "Lakshmi Narayanan", rating: 1659, change: 8, played: 8 },
-    { name: "Meera Chandrasekar", rating: 1583, change: 142, played: 9 },
-    { name: "Gokul Prakash", rating: 1514, change: -6, played: 7 },
-  ],
-};
-
-function gradeOf(rating: number) {
-  if (rating >= 1900) return "A";
-  if (rating >= 1700) return "B";
-  if (rating >= 1500) return "C";
-  if (rating >= 1300) return "D";
-  return "E";
-}
-
-function Change({ value }: { value: number }) {
-  const label = value === 0 ? "±0" : `${value > 0 ? "▲" : "▼"} ${Math.abs(value)}`;
-  const tone = value > 0 ? "text-volt" : value < 0 ? "text-ink-soft" : "text-ink-label";
-  return (
-    <span className={`w-16 text-right font-mono text-xs ${tone}`} aria-label={`Change ${value >= 0 ? "+" : ""}${value}`}>
-      {label}
-    </span>
-  );
-}
-
-function Leaderboard() {
-  const [category, setCategory] = useState<Category>("doubles");
-  const tabs: { id: Category; label: string }[] = [
-    { id: "doubles", label: "Doubles" },
-    { id: "mixed", label: "Mixed" },
-  ];
-  const rows = SAMPLE_BOARD[category];
-
-  return (
-    <section id="leaderboard" className="mx-auto max-w-[1320px] scroll-mt-6 px-6 py-20 sm:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <h2 className="m-0 font-display text-[2.5rem] leading-none sm:text-[3.5rem]">Leaderboard</h2>
-        <div role="tablist" aria-label="Rating category" className="flex gap-1.5 rounded-md border border-line bg-surface p-1">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={category === t.id}
-              onClick={() => setCategory(t.id)}
-              className={`min-h-11 cursor-pointer rounded px-[18px] py-2.5 font-mono text-[13px] uppercase ${
-                category === t.id ? "bg-volt text-on-volt" : "bg-transparent text-ink-soft hover:text-ink"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
-        {rows.slice(0, 3).map((p, i) => (
-          <div
-            key={`${category}${p.name}`}
-            className={
-              i === 0
-                ? "rounded-[14px] border border-volt bg-[#171714] p-6 shadow-glow-card"
-                : "rounded-[14px] border border-line bg-surface p-6"
-            }
-          >
-            <div className="flex items-start justify-between">
-              <div className={`font-display text-5xl leading-none ${i === 0 ? "text-volt text-glow-sm" : "text-ink-faint"}`}>
-                0{i + 1}
-              </div>
-              <Change value={p.change} />
-            </div>
-            <div className="mt-[22px] text-[1.35rem] font-semibold">{p.name}</div>
-            <div className="mt-1.5 font-mono text-sm text-ink-label">
-              {gradeOf(p.rating)} · {p.rating} · {p.played} matches
-            </div>
-          </div>
-        ))}
-      </div>
-      <ol className="m-0 mt-4 list-none border-t border-line p-0" start={4}>
-        {rows.slice(3).map((p, i) => (
-          <li
-            key={`${category}${p.name}`}
-            className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-line px-2 py-4 hover:bg-surface-hover"
-          >
-            <span className="w-10 font-display text-2xl text-ink-faint">{String(i + 4).padStart(2, "0")}</span>
-            <span className="flex-[1_1_180px] text-lg font-semibold">{p.name}</span>
-            <span className="font-mono text-sm text-ink-label">{p.played} matches</span>
-            <span className="w-20 font-mono text-sm text-ink">
-              {gradeOf(p.rating)} · {p.rating}
-            </span>
-            <Change value={p.change} />
-          </li>
-        ))}
-      </ol>
-      <p className="mt-5 font-mono text-[13px] text-ink-label">
-        <span className="mr-2 rounded-[3px] border border-ink-faint px-2 py-1 text-ink-soft">SAMPLE DATA</span>
-        Real rankings start after the first ranked event. Only verified results change ratings.
-      </p>
-    </section>
-  );
-}
-
 const btnPrimary =
   "inline-flex min-h-11 items-center rounded bg-volt px-7 py-4 text-base font-semibold text-on-volt no-underline shadow-glow-md hover:bg-volt-hover";
 const btnSecondary =
@@ -281,8 +161,8 @@ export default function App() {
           {BRAND}
         </a>
         <div className="flex flex-wrap items-center gap-[26px] font-mono text-[13px] uppercase">
-          <a href="#events" className="hidden text-ink-label no-underline hover:text-ink sm:inline">Events</a>
-          <a href="#leaderboard" className="hidden text-ink-label no-underline hover:text-ink sm:inline">Leaderboard</a>
+          <Link to="/events" className="text-ink-label no-underline hover:text-ink">Events</Link>
+          <Link to="/leaderboard" className="text-ink-label no-underline hover:text-ink">Leaderboard</Link>
           <a href="#grades" className="hidden text-ink-label no-underline hover:text-ink sm:inline">Grades</a>
           <AccountLink />
           <a href="#events" className="rounded bg-volt px-[18px] py-[11px] font-medium text-on-volt no-underline shadow-glow-sm hover:bg-volt-hover">
@@ -331,7 +211,7 @@ export default function App() {
           <EventList />
         </section>
 
-        <Leaderboard />
+        <Leaderboard limit={8} />
 
         <section id="grades" className="mx-auto max-w-[1320px] scroll-mt-6 px-6 pb-20 pt-[60px] sm:px-8">
           <h2 className={sectionTitle}>The grades</h2>
@@ -394,8 +274,8 @@ export default function App() {
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-5 p-8 font-mono text-[13px] text-ink-label">
           <div className="font-display text-xl uppercase text-volt">{BRAND}</div>
           <div className="flex flex-wrap gap-[22px] uppercase">
-            <a href="#events" className="text-ink-label no-underline hover:text-ink">Events</a>
-            <a href="#leaderboard" className="text-ink-label no-underline hover:text-ink">Leaderboard</a>
+            <Link to="/events" className="text-ink-label no-underline hover:text-ink">Events</Link>
+            <Link to="/leaderboard" className="text-ink-label no-underline hover:text-ink">Leaderboard</Link>
             <a href="#grades" className="text-ink-label no-underline hover:text-ink">Grades</a>
           </div>
           <div>© 2026 {BRAND} · Chennai</div>

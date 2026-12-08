@@ -39,7 +39,9 @@ export function Shell({ children, narrow }: { children: ReactNode; narrow?: bool
         <Link to="/" className="font-display text-2xl uppercase text-volt no-underline">
           {BRAND}
         </Link>
-        <div className="font-mono text-[13px] uppercase">
+        <div className="flex flex-wrap items-center gap-[26px] font-mono text-[13px] uppercase">
+          <Link to="/events" className="text-ink-label no-underline hover:text-ink">Events</Link>
+          <Link to="/leaderboard" className="text-ink-label no-underline hover:text-ink">Leaderboard</Link>
           <AccountLink />
         </div>
       </nav>
