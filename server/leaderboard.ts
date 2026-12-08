@@ -23,13 +23,17 @@ leaderboardRouter.get("/", async (req, res) => {
     max = i > 0 ? GRADE_BANDS[i - 1]!.min : 1e9;
   }
   const { rows } = await getPool().query<{
-    id: string; name: string; rating: number; events_played: number; rank: number; matches: number; last_change: number | null;
+    id: string; name: string; rating: number; events_played: number; rank: number; matches: number; wins: number; last_change: number | null;
   }>(
     `with ranked as (
        select p.id, p.name, r.rating, r.events_played, rank() over (order by r.rating desc)::int as rank,
               (select count(*)::int from rating_match_deltas d where d.player_id = p.id and d.kind = r.kind) as matches,
               (select h.rating_after - h.rating_before from rating_history h
-                where h.player_id = p.id and h.kind = r.kind order by h.rated_at desc limit 1) as last_change
+                where h.player_id = p.id and h.kind = r.kind order by h.rated_at desc limit 1) as last_change,
+              (select count(*)::int from rating_match_deltas d
+                 join latest_match_results lr on lr.match_id = d.match_id
+                 join teams wt on wt.id = lr.winner_team_id
+                where d.player_id = p.id and d.kind = r.kind and p.id in (wt.player1_id, wt.player2_id)) as wins
          from ratings r join players p on p.id = r.player_id
         where r.kind = $1 and r.events_played > 0
      )
@@ -45,6 +49,7 @@ leaderboardRouter.get("/", async (req, res) => {
       grade: gradeOf(r.rating),
       lastChange: r.last_change == null ? 0 : Math.round(r.last_change),
       matches: r.matches,
+      wins: r.wins,
       eventsPlayed: r.events_played,
       provisional: r.events_played < PROVISIONAL_EVENTS,
     })),
