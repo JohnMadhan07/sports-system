@@ -134,3 +134,49 @@ playersRouter.get("/:id", async (req, res) => {
   const p = rows[0];
   res.json({ id: p.id, name: p.name, gender: p.gender, photoUrl: p.photo_url, joinedAt: p.created_at, ratings: await ratingsFor(id) });
 });
+
+/**
+ * Data for the signed-in player's home: their current entries (events not yet finished) and
+ * their overall leaderboard position per kind (null until they have a rated event).
+ */
+meRouter.get("/home", async (req, res) => {
+  const pool = getPool();
+  const id = req.player!.id;
+  const entries = await pool.query<{
+    team_id: string; team_status: string; payment_status: string; slug: string; event_name: string; starts_on: string | null;
+    venue: string | null; event_status: string; category: string | null; kind: RatingKind | null; partner_id: string; partner_name: string;
+  }>(
+    `select t.id team_id, t.status team_status, t.payment_status, e.slug, e.name event_name,
+            to_char(e.starts_on, 'YYYY-MM-DD') starts_on, e.venue, e.status event_status, c.name category, c.kind,
+            pp.id partner_id, pp.name partner_name
+       from teams t
+       join events e on e.id = t.event_id
+       left join categories c on c.id = t.category_id
+       join players pp on pp.id = case when t.player1_id = $1 then t.player2_id else t.player1_id end
+      where (t.player1_id = $1 or t.player2_id = $1)
+        and t.status in ('pending_payment', 'confirmed')
+        and e.status in ('open', 'closed', 'in_progress')
+      order by e.starts_on nulls last, e.created_at`,
+    [id],
+  );
+  const ranks = await pool.query<{ kind: RatingKind; rank: number; total: number }>(
+    `select kind, rank, total from (
+       select r.player_id, r.kind, rank() over (partition by r.kind order by r.rating desc)::int as rank,
+              count(*) over (partition by r.kind)::int as total
+         from ratings r where r.events_played > 0
+     ) x where player_id = $1`,
+    [id],
+  );
+  res.json({
+    entries: entries.rows.map((r) => ({
+      teamId: r.team_id,
+      status: r.team_status,
+      paymentStatus: r.payment_status,
+      event: { slug: r.slug, name: r.event_name, startsOn: r.starts_on, venue: r.venue, status: r.event_status },
+      category: r.category,
+      kind: r.kind,
+      partner: { id: r.partner_id, name: r.partner_name },
+    })),
+    ranks: Object.fromEntries(ranks.rows.map((r) => [r.kind, { rank: r.rank, of: r.total }])),
+  });
+});

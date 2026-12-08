@@ -110,3 +110,18 @@ export function formatDate(iso: string | null, opts: Intl.DateTimeFormatOptions 
 }
 
 export const KIND_LABEL = { doubles: "Doubles", mixed: "Mixed doubles" } as const;
+
+export type HomeEntry = {
+  teamId: string;
+  status: "pending_payment" | "confirmed";
+  paymentStatus: "unpaid" | "paid" | "refunded" | "waived";
+  event: { slug: string; name: string; startsOn: string | null; venue: string | null; status: EventSummary["status"] };
+  category: string | null;
+  kind: RatingKind | null;
+  partner: { id: string; name: string };
+};
+
+export type HomeData = {
+  entries: HomeEntry[];
+  ranks: Partial<Record<RatingKind, { rank: number; of: number }>>;
+};

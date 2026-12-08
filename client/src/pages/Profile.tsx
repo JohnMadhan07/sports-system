@@ -8,7 +8,7 @@ import { Shell, btnSecondary } from "../ui.tsx";
 
 const KIND_LABEL = { doubles: "Doubles", mixed: "Mixed doubles" } as const;
 
-function RatingCard({ r }: { r: PlayerRating }) {
+export function RatingCard({ r, rank }: { r: PlayerRating; rank?: { rank: number; of: number } | null }) {
   return (
     <div className="rounded-[14px] border border-line bg-surface p-6">
       <div className="flex items-center justify-between gap-3">
@@ -31,6 +31,17 @@ function RatingCard({ r }: { r: PlayerRating }) {
         {r.eventsPlayed === 0 ? "No ranked events yet" : `${r.eventsPlayed} ranked event${r.eventsPlayed === 1 ? "" : "s"}`}
         {r.peakGrade !== r.grade && ` · Peak ${r.peakGrade}`}
       </div>
+      {rank !== undefined && (
+        <div className="mt-4 border-t border-line pt-4 font-mono text-xs uppercase text-ink-label">
+          {rank ? (
+            <Link to="/leaderboard" className="text-ink no-underline hover:text-volt">
+              <span className="text-volt">#{rank.rank}</span> of {rank.of} on the leaderboard →
+            </Link>
+          ) : (
+            "On the leaderboard after your first ranked event"
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -73,6 +73,14 @@ test("events, categories and pair registration", { skip: !url && "TEST_DATABASE_
   assert.equal(full.body.teams[0].players[0].phone, undefined, "no phones in public view");
   assert.equal((await e!.call("/events/season-opener")).body.myTeams.length, 1);
 
+  // Player home: current entries with partner, no rank before a rated event.
+  const home = (await a!.call("/me/home")).body;
+  assert.equal(home.entries.length, 2);
+  assert.deepEqual(home.entries.map((x: any) => x.partner.name).sort(), ["Bala", "Chitra"]);
+  assert.equal(home.entries[0].event.slug, "season-opener");
+  assert.deepEqual(home.ranks, {});
+  assert.equal((await f!.call("/me/home")).body.entries.length, 0);
+
   // Grade check uses the 12-month peak, not the current rating.
   await pool.query("update ratings set rating = 1450 where player_id = $1", [pd.id]);
   const another = await admin.call(`/admin/events/${id}/categories`, { body: { kind: "doubles", name: "Doubles D", maxGrade: "D" } });

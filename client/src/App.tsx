@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { BRAND } from "./brand.ts";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
+import Home from "./pages/Home.tsx";
+import { useSession } from "./session.tsx";
 import { formatDate, type EventSummary } from "./api.ts";
 import { AccountLink } from "./ui.tsx";
 import { Leaderboard } from "./Leaderboard.tsx";
@@ -147,6 +149,14 @@ const btnSecondary =
 const sectionTitle = "m-0 font-display text-[2.5rem] font-normal leading-none sm:text-[3.5rem]";
 
 export default function App() {
+  const { me, loading } = useSession();
+  if (loading) return <div className="min-h-screen bg-bg" />;
+  if (me && !me.onboarded) return <Navigate to="/welcome" replace />;
+  if (me) return <Home me={me} />;
+  return <Landing />;
+}
+
+function Landing() {
   return (
     <div className="min-h-screen overflow-hidden bg-bg text-ink">
       <a
