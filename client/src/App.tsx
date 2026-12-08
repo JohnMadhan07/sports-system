@@ -15,11 +15,11 @@ const TICKER = [
 
 // Grades from the rating design: letter derived from the rating number.
 const GRADES = [
-  { letter: "E", range: "Below 3.00", height: "min-h-[140px]" },
-  { letter: "D", range: "3.00 – 3.99", height: "min-h-[178px]" },
-  { letter: "C", range: "4.00 – 4.99", height: "min-h-[216px]" },
-  { letter: "B", range: "5.00 – 5.99", height: "min-h-[254px]", master: true },
-  { letter: "A", range: "6.00 and up", height: "min-h-[292px]", top: true },
+  { letter: "E", range: "Below 1300", height: "min-h-[140px]" },
+  { letter: "D", range: "1300 – 1499", height: "min-h-[178px]" },
+  { letter: "C", range: "1500 – 1699", height: "min-h-[216px]" },
+  { letter: "B", range: "1700 – 1899", height: "min-h-[254px]", master: true },
+  { letter: "A", range: "1900 and up", height: "min-h-[292px]", top: true },
 ];
 
 const STEPS = [
@@ -87,40 +87,40 @@ type BoardRow = { name: string; rating: number; change: number; played: number }
 // Mock leaderboard shown until real ratings exist. Labelled as sample data on the page.
 const SAMPLE_BOARD: Record<Category, BoardRow[]> = {
   doubles: [
-    { name: "Karthik Subramanian", rating: 6.21, change: 0.14, played: 18 },
-    { name: "Arvind Raghavan", rating: 6.04, change: 0.09, played: 15 },
-    { name: "Vignesh Murugan", rating: 5.87, change: -0.05, played: 21 },
-    { name: "Pradeep Natarajan", rating: 5.62, change: 0.11, played: 12 },
-    { name: "Sanjay Krishnan", rating: 5.41, change: 0.0, played: 16 },
-    { name: "Harish Venkatesan", rating: 5.18, change: -0.08, played: 14 },
-    { name: "Rahul Iyer", rating: 4.93, change: 0.17, played: 9 },
-    { name: "Manoj Balaji", rating: 4.37, change: 0.06, played: 11 },
+    { name: "Karthik Subramanian", rating: 1962, change: 14, played: 18 },
+    { name: "Arvind Raghavan", rating: 1918, change: 9, played: 15 },
+    { name: "Vignesh Murugan", rating: 1874, change: -12, played: 21 },
+    { name: "Pradeep Natarajan", rating: 1821, change: 23, played: 12 },
+    { name: "Sanjay Krishnan", rating: 1776, change: 0, played: 16 },
+    { name: "Harish Venkatesan", rating: 1708, change: -19, played: 14 },
+    { name: "Rahul Iyer", rating: 1684, change: 126, played: 9 },
+    { name: "Manoj Balaji", rating: 1612, change: 18, played: 11 },
   ],
   mixed: [
-    { name: "Divya Ramesh", rating: 5.96, change: 0.12, played: 14 },
-    { name: "Karthik Subramanian", rating: 5.83, change: 0.07, played: 13 },
-    { name: "Priya Shankar", rating: 5.71, change: -0.04, played: 17 },
-    { name: "Aishwarya Senthil", rating: 5.44, change: 0.15, played: 10 },
-    { name: "Naveen Kumar", rating: 5.12, change: -0.09, played: 12 },
-    { name: "Lakshmi Narayanan", rating: 4.88, change: 0.03, played: 8 },
-    { name: "Meera Chandrasekar", rating: 4.52, change: 0.1, played: 9 },
-    { name: "Gokul Prakash", rating: 4.06, change: -0.02, played: 7 },
+    { name: "Divya Ramesh", rating: 1931, change: 21, played: 14 },
+    { name: "Karthik Subramanian", rating: 1887, change: 11, played: 13 },
+    { name: "Priya Shankar", rating: 1843, change: -16, played: 17 },
+    { name: "Aishwarya Senthil", rating: 1795, change: 34, played: 10 },
+    { name: "Naveen Kumar", rating: 1722, change: -27, played: 12 },
+    { name: "Lakshmi Narayanan", rating: 1659, change: 8, played: 8 },
+    { name: "Meera Chandrasekar", rating: 1583, change: 142, played: 9 },
+    { name: "Gokul Prakash", rating: 1514, change: -6, played: 7 },
   ],
 };
 
 function gradeOf(rating: number) {
-  if (rating >= 6) return "A";
-  if (rating >= 5) return "B";
-  if (rating >= 4) return "C";
-  if (rating >= 3) return "D";
+  if (rating >= 1900) return "A";
+  if (rating >= 1700) return "B";
+  if (rating >= 1500) return "C";
+  if (rating >= 1300) return "D";
   return "E";
 }
 
 function Change({ value }: { value: number }) {
-  const label = value === 0 ? "±0.00" : `${value > 0 ? "▲" : "▼"} ${Math.abs(value).toFixed(2)}`;
+  const label = value === 0 ? "±0" : `${value > 0 ? "▲" : "▼"} ${Math.abs(value)}`;
   const tone = value > 0 ? "text-volt" : value < 0 ? "text-ink-soft" : "text-ink-label";
   return (
-    <span className={`w-16 text-right font-mono text-xs ${tone}`} aria-label={`Change ${value >= 0 ? "+" : ""}${value.toFixed(2)}`}>
+    <span className={`w-16 text-right font-mono text-xs ${tone}`} aria-label={`Change ${value >= 0 ? "+" : ""}${value}`}>
       {label}
     </span>
   );
@@ -173,7 +173,7 @@ function Leaderboard() {
             </div>
             <div className="mt-[22px] text-[1.35rem] font-semibold">{p.name}</div>
             <div className="mt-1.5 font-mono text-sm text-ink-label">
-              {gradeOf(p.rating)} · {p.rating.toFixed(2)} · {p.played} matches
+              {gradeOf(p.rating)} · {p.rating} · {p.played} matches
             </div>
           </div>
         ))}
@@ -187,8 +187,8 @@ function Leaderboard() {
             <span className="w-10 font-display text-2xl text-ink-faint">{String(i + 4).padStart(2, "0")}</span>
             <span className="flex-[1_1_180px] text-lg font-semibold">{p.name}</span>
             <span className="font-mono text-sm text-ink-label">{p.played} matches</span>
-            <span className="w-24 font-mono text-sm text-ink">
-              {gradeOf(p.rating)} · {p.rating.toFixed(2)}
+            <span className="w-20 font-mono text-sm text-ink">
+              {gradeOf(p.rating)} · {p.rating}
             </span>
             <Change value={p.change} />
           </li>
@@ -249,7 +249,7 @@ export default function App() {
             </h1>
             <p className="mt-5 max-w-[560px] text-lg leading-[1.55] text-ink-muted">
               Enter ranked events, win verified matches and watch your rating move. Every result counts toward
-              your grade, like <span className="font-mono font-medium text-ink">C · 4.37</span>.
+              your grade, like <span className="font-mono font-medium text-ink">C · 1612</span>.
             </p>
             <div className="mt-[30px] flex flex-wrap gap-3.5">
               <a href="#events" className={btnPrimary}>Find an event</a>
@@ -290,7 +290,7 @@ export default function App() {
         <section id="grades" className="mx-auto max-w-[1320px] scroll-mt-6 px-6 pb-20 pt-[60px] sm:px-8">
           <h2 className={sectionTitle}>The grades</h2>
           <p className="mt-5 max-w-[560px] text-lg leading-[1.55] text-ink-muted">
-            Your rating is a number. Your grade is the letter it falls in. Both move after every ranked event.
+            Your rating is a number. Everyone starts near 1500, and it moves by tens after each result, faster in your first events. Your grade is the letter it falls in.
           </p>
           <div className="mt-9 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] items-end gap-4">
             {GRADES.map((g) => (

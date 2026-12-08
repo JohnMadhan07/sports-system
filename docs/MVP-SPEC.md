@@ -6,14 +6,14 @@ Dec 8, 2026 · @madhan kumar
 
 ## Summary
 
-The MVP is a web app that runs our own doubles tournaments in Chennai and gives every player verified Ranked Doubles and Mixed Doubles ratings, shown as a grade plus a number (for example C · 4.37). It must be ready for the first event in early January 2027, with 24 doubles teams, and is planned as a 10-day build.
+The MVP is a web app that runs our own doubles tournaments in Chennai and gives every player verified Ranked Doubles and Mixed Doubles ratings, shown as a grade plus a number (for example C · 1612). It must be ready for the first event in early January 2027, with 24 doubles teams, and is planned as a 10-day build.
 
 **Goals for the first ~10 events (Jan to Apr 2027)**
 
 - Run every event cleanly: online registration and payment, a fair seeded draw, and full scores recorded.
 - Give every player a rating they can see, trust and share after each event.
 - Build seed data and a reputation: roughly 480 entries and 200 to 300 distinct rated players across 10 events.
-- Make "I'm a C · 4.37" mean something on the Chennai circuit.
+- Make "I'm a C · 1612" mean something on the Chennai circuit.
 
 **Success signal to watch:** new players per event. If it falls below about 30 after event 5, or MatchMode announces Chennai, move to Phase 2 (certified outside organisers).
 
@@ -64,7 +64,7 @@ The MVP covers two ratings (Doubles and Mixed Doubles) and only the tools needed
 
 ## Rating system
 
-Two separate ranked ratings, Doubles and Mixed Doubles, each computed with Glicko-2 once per event from verified results only, and shown to players as a grade plus a decimal number.
+Two separate ranked ratings, Doubles and Mixed Doubles, each computed with Glicko-2 once per event from verified results only, and shown to players as a grade plus a number on Glicko-2's standard thousands scale.
 
 **Engine**
 
@@ -77,19 +77,25 @@ Two separate ranked ratings, Doubles and Mixed Doubles, each computed with Glick
 
 **What players see**
 
-- The grade as the headline and the number beneath it: **C · 4.37**.
-- The change after each match, for example +0.08 or −0.05.
+- The grade as the headline and the number beneath it: **C · 1612**.
+- The change after each match, for example +18 or −12.
 - A "Provisional" label for a player's first 3 events.
 
 **Grade bands**
 
 | Grade | Rating |
 | --- | --- |
-| A | 6.00 and above |
-| B | 5.00 to 5.99 |
-| C | 4.00 to 4.99 |
-| D | 3.00 to 3.99 |
-| E | below 3.00 |
+| A | 1900 and above |
+| B | 1700 to 1899 |
+| C | 1500 to 1699 |
+| D | 1300 to 1499 |
+| E | below 1300 |
+
+The bands are a starting point and will be tuned with real results.
+
+**Rating scale (decided Dec 8)**
+
+Ratings use Glicko-2's native scale, the same maths shown in thousands rather than a decimal. Players start around 1500 and most sit between 1200 and 1900, with 2000+ at the top. An established player moves about 10 to 40 points per event; a provisional player can move 100 to 200.
 
 Grades are the letters A to E, worked out automatically from the rating; no committee sets them.
 
@@ -194,9 +200,9 @@ The build takes about 10 days, leaving time before the first event in early Janu
 ## Open questions
 
 - [ ] **Grade labels.** Decided: grades use the letters A to E.
-- [ ] **Rating scale.** The decimal scale (C · 4.37) is assumed. An earlier discussion used 1500-style starting numbers; confirm decimal.
-- [ ] **Starting ratings.** How do the sign-up answers map to a starting number on the decimal scale, and what starting RD?
-- [ ] **Team eligibility rule.** Proposed: a team qualifies if its average is within the category and neither player is more than 0.50 above the cap. Not yet agreed.
+- [x] **Rating scale.** Decided (Dec 8): Glicko-2's native thousands scale, starting around 1500 (for example C · 1612), not a decimal.
+- [ ] **Starting ratings.** How do the sign-up answers map to a starting number on the thousands scale (around 1500, higher for experienced players), and what starting RD?
+- [ ] **Team eligibility rule.** Proposed: a team qualifies if its average is within the category and neither player is more than 100 points above the cap. Not yet agreed.
 - [ ] **Reliability %.** Show a confidence value next to the rating in the MVP, or only the Provisional label?
 - [ ] **Categories per event.** Decided: events offer Doubles and Mixed Doubles, sharing the 24 places. The split between them, and any grade categories within each, is set by the organiser from the entries received. Each category gets its own groups, Main and Plate.
 - [ ] **Match length.** Best of 3 to 21 throughout, or shorter games in the group stage?
