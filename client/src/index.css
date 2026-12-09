@@ -89,20 +89,7 @@ body {
   .mq-l, .mq-r, .mq-f, .live-dot, .digit { animation: none; }
 }
 
-/* Small neon arrow for in-page work (see Spinner in Loader.tsx and aria-busy in pending.ts). */
-.rz-spin {
-  width: 1em;
-  height: 1em;
-  overflow: visible;
-  vertical-align: -0.125em;
-  animation: rz-pulse 1.1s ease-in-out infinite;
-}
-.rz-spin path {
-  fill: none;
-  stroke: var(--color-volt);
-  stroke-width: 9;
-  stroke-linecap: square;
-}
+/* Small neon arrow on a button whose action is in flight (aria-busy is set in pending.ts). */
 button[aria-busy="true"] {
   cursor: progress;
 }
@@ -134,9 +121,19 @@ button.bg-volt[aria-busy="true"]::after {
   50% { opacity: 1; transform: translateY(-12%); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rz-spin, button[aria-busy="true"]::after { animation: none; }
+  button[aria-busy="true"]::after { animation: none; }
 }
-/* One indicator at a time: if the pressed button already shows the arrow, hide the section's. */
-section:has(button[aria-busy="true"]) .rz-spin {
-  display: none;
+
+/* Skeleton placeholder: dim block with a soft sweep. */
+.rz-skel {
+  display: block;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 25%, rgba(255, 255, 255, 0.11) 50%, rgba(255, 255, 255, 0.05) 75%) 0 0 / 300% 100%;
+  animation: rz-sweep 1.4s ease-in-out infinite;
+}
+@keyframes rz-sweep {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rz-skel { animation: none; }
 }

@@ -20,15 +20,6 @@ export function Loader({ boot }: { boot?: boolean }) {
   );
 }
 
-/** Small inline arrow with a glow pulse, for a section refreshing in place. */
-export function Spinner({ label = "Loading" }: { label?: string }) {
-  return (
-    <svg className="rz-spin" viewBox="0 0 64 64" role="img" aria-label={label}>
-      <path d="M14 42 32 24l18 18" />
-    </svg>
-  );
-}
-
 /**
  * Shows the loader whenever page-level work (first load, page chunk, a page's
  * initial data) is pending. It lingers a

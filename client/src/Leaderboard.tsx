@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { gradeOf, type Grade, type RatingKind } from "../../shared/rating.ts";
 import { useApi } from "./useApi.ts";
-import { Spinner } from "./Loader.tsx";
 
 type BoardRow = { name: string; rating: number; change: number; played: number; won: number };
 type Category = RatingKind;
@@ -151,12 +150,15 @@ export function Leaderboard({ limit, full }: { limit: number; full?: boolean }) 
   const [category, setCategory] = useState<Category>("doubles");
   const [grade, setGrade] = useState<Grade | "">("");
   const [query, setQuery] = useState("");
-  const { data, error, fetching } = useApi<LeaderRow[]>(`/leaderboard?kind=${category}&limit=${limit}${grade ? `&grade=${grade}` : ""}`);
+  const { data, error, fetching } = useApi<LeaderRow[]>(`/leaderboard?kind=${category}&limit=${limit}${grade ? `&grade=${grade}` : ""}`, {
+    quiet: true,
+  });
   const tabs: { id: Category; label: string }[] = [
     { id: "doubles", label: "Doubles" },
     { id: "mixed", label: "Mixed" },
   ];
-  const loading = !data && !error;
+  // Skeleton rows on first load and while a tab/grade change refetches.
+  const loading = fetching && !error;
   const sample = !full && !grade && !!data && data.length === 0;
   const rows: Row[] = sample
     ? SAMPLE_BOARD[category].map((p, i) => ({ key: p.name, rank: i + 1, name: p.name, rating: p.rating, change: p.change, matches: p.played, wins: p.won }))
@@ -194,7 +196,7 @@ export function Leaderboard({ limit, full }: { limit: number; full?: boolean }) 
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <Title className="m-0 font-display text-[2.5rem] font-normal leading-none sm:text-[3.5rem]">
-            Leaderboard{fetching && data && <span className="ml-3 inline-block align-middle text-2xl"><Spinner label="Updating" /></span>}
+            Leaderboard
           </Title>
           <p className="m-0 mt-3 font-mono text-[13px] uppercase tracking-wide text-ink-label">Badminton {categoryLabel} · Chennai</p>
         </div>
@@ -261,7 +263,8 @@ export function Leaderboard({ limit, full }: { limit: number; full?: boolean }) 
           <span className="text-right">Win %</span>
           <span className="hidden text-right sm:block">Matches</span>
         </div>
-        <ol className="m-0 list-none p-0">
+        {loading && <SkeletonRows count={Math.min(limit, 8)} />}
+        <ol className="m-0 list-none p-0" hidden={loading}>
           {shown.map((r) => (
             <li
               key={`${category}${r.key}`}
@@ -309,5 +312,36 @@ export function Leaderboard({ limit, full }: { limit: number; full?: boolean }) 
         )
       )}
     </section>
+  );
+}
+
+/** Placeholder rows in the table's shape while the board loads. */
+function SkeletonRows({ count }: { count: number }) {
+  return (
+    <ol className="m-0 list-none p-0" role="status" aria-label="Loading leaderboard">
+      {Array.from({ length: count }, (_, i) => (
+        <li key={i} className={`${COLS} border-b border-line px-3 py-3.5 last:border-b-0 sm:px-5`} aria-hidden>
+          <span className="flex justify-center">
+            <span className="rz-skel size-8 rounded-full" />
+          </span>
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="rz-skel size-9 shrink-0 rounded-full" />
+            <span className="flex min-w-0 flex-col gap-1.5">
+              <span className="rz-skel h-3.5 rounded" style={{ width: `${7 + ((i * 3) % 5)}rem`, maxWidth: "100%" }} />
+              <span className="rz-skel h-2.5 w-12 rounded" />
+            </span>
+          </span>
+          <span className="flex justify-end">
+            <span className="rz-skel h-4 w-12 rounded" />
+          </span>
+          <span className="flex justify-end">
+            <span className="rz-skel h-3.5 w-9 rounded" />
+          </span>
+          <span className="hidden justify-end sm:flex">
+            <span className="rz-skel h-3.5 w-6 rounded" />
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

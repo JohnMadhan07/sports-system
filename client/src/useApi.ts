@@ -4,9 +4,11 @@ import { api, ApiError } from "./api.ts";
 /**
  * Loads a GET endpoint; `reload` re-fetches. `path` null skips loading.
  * The first load is page-level (full-screen loader); later fetches (filters,
- * reloads) keep the page visible and report `fetching` instead.
+ * reloads) keep the page visible and report `fetching` instead. With `quiet`
+ * no loader shows at all and the caller renders its own (e.g. a skeleton).
  */
-export function useApi<T>(path: string | null) {
+export function useApi<T>(path: string | null, opts: { quiet?: boolean } = {}) {
+  const quiet = !!opts.quiet;
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [doneKey, setDoneKey] = useState<string | null>(null);
@@ -16,7 +18,7 @@ export function useApi<T>(path: string | null) {
   useEffect(() => {
     if (!path) return;
     let live = true;
-    api<T>(path, { page: !loaded.current })
+    api<T>(path, quiet ? { quiet } : { page: !loaded.current })
       .then((d) => live && (setData(d), setError(null)))
       .catch((e) => live && setError(e instanceof ApiError ? e : new ApiError(0, "Couldn't reach the server.")))
       .finally(() => {
@@ -26,7 +28,7 @@ export function useApi<T>(path: string | null) {
     return () => {
       live = false;
     };
-  }, [path, tick]);
+  }, [path, tick, quiet]);
 
   const fetching = !!path && doneKey !== `${path}#${tick}`;
   const reload = useCallback(() => setTick((t) => t + 1), []);

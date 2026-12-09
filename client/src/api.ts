@@ -16,10 +16,12 @@ type ApiInit = {
   body?: unknown;
   /** Page-level load: show the full-screen loader. Otherwise the pressed button shows a small one. */
   page?: boolean;
+  /** No loader at all: the caller draws its own loading state (e.g. a skeleton). */
+  quiet?: boolean;
 };
 
 export async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
-  const end = init.page ? beginPending() : markTriggerBusy();
+  const end = init.page ? beginPending() : init.quiet ? () => {} : markTriggerBusy();
   try {
     return await request<T>(path, init);
   } finally {
