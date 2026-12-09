@@ -1,4 +1,4 @@
-# Sports System
+# RyzTop
 
 Verified badminton ratings, tournaments and leagues for the Chennai circuit.
 The MVP covers ranked **Doubles** and **Mixed Doubles**, with each player shown as a

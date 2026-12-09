@@ -49,7 +49,7 @@ export async function renderShareCard(opts: { name: string; rating: PlayerRating
   ctx.textAlign = "left";
   ctx.fillStyle = VOLT;
   ctx.font = "400 56px 'Dela Gothic One', 'Arial Black', sans-serif";
-  ctx.fillText(BRAND.toUpperCase(), 80, 140);
+  ctx.fillText(BRAND, 80, 140);
 
   ctx.textAlign = "center";
   ctx.fillStyle = MUTED;

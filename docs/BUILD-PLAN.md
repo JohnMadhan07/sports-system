@@ -38,4 +38,4 @@ The draw can be remade until the first result is in.
 - Real SMS for login codes (test mode shows the code on screen, so anyone can sign in as any number).
 - Organiser override of a player's starting rating (sign-up mapping is still a first proposal).
 - Player photos (needs file storage); the share card uses the name only.
-- Brand name, then replace "Sports System" (see client/src/brand.ts).
+- ~~Brand name~~ Done Dec 9: RyzTop (client/src/brand.ts).
