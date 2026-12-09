@@ -5,7 +5,6 @@ import { useSession } from "../session.tsx";
 import { CategoryDraw, teamNames, type DrawCategory } from "../Draw.tsx";
 import { useApi } from "../useApi.ts";
 import { ErrorText, Pill, Shell, btnPrimary, btnSecondary, input, label } from "../ui.tsx";
-import { Loader } from "../Loader.tsx";
 
 const STATUS_TEXT: Record<string, string> = {
   pending_payment: "Awaiting payment",
@@ -138,7 +137,7 @@ export default function EventPage() {
   const { data: draw } = useApi<DrawCategory[]>(started ? `/events/${slug}/draw` : null);
 
   if (error) return <Shell><p className="text-ink-muted">{error.status === 404 ? "Event not found." : error.message}</p></Shell>;
-  if (!event) return <Loader />;
+  if (!event) return <div className="min-h-screen bg-bg" />;
 
   const withdraw = async (t: Team) => {
     if (!window.confirm("Withdraw this entry? Your place goes back to the pool.")) return;

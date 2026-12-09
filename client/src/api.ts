@@ -1,4 +1,5 @@
 import type { Grade, RatingKind } from "../../shared/rating.ts";
+import { beginPending } from "./pending.ts";
 
 export class ApiError extends Error {
   constructor(
@@ -11,6 +12,15 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const end = beginPending();
+  try {
+    return await request<T>(path, init);
+  } finally {
+    end();
+  }
+}
+
+async function request<T>(path: string, init: { method?: string; body?: unknown }): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method: init.method ?? (init.body === undefined ? "GET" : "POST"),
     headers: init.body === undefined ? undefined : { "content-type": "application/json" },

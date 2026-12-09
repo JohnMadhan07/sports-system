@@ -5,7 +5,6 @@ import { ShareCardButton } from "../ShareCard.tsx";
 import { useApi } from "../useApi.ts";
 import { useSession } from "../session.tsx";
 import { Shell, btnSecondary } from "../ui.tsx";
-import { Loader } from "../Loader.tsx";
 
 const KIND_LABEL = { doubles: "Doubles", mixed: "Mixed doubles" } as const;
 
@@ -128,7 +127,7 @@ function PlayerView({ player, own }: { player: Pick<PublicPlayer, "id" | "name" 
 
 export function MyProfile() {
   const { me, loading } = useSession();
-  if (loading) return <Loader />;
+  if (loading) return <div className="min-h-screen bg-bg" />;
   if (!me) return <Navigate to="/login" replace />;
   if (!me.onboarded) return <Navigate to="/welcome" replace />;
   return (

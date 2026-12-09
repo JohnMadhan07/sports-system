@@ -25,12 +25,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
     <style>
-      /* RyzTop neon loader (markup in src/Loader.tsx and the #root placeholder below). */
+      /* RyzTop neon loader (markup in src/Loader.tsx and the #root placeholder below; shown while any API call or page chunk is pending). */
       .rz-loader { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 50%, rgba(255, 229, 0, 0.07), transparent 38%), #0b0b0a; animation: rz-in 0.25s ease-out 0.12s both; }
       .rz-loader--boot { animation: none; }
-      .rz-loader--inline { position: relative; inset: auto; z-index: auto; min-height: 160px; background: none; }
       .rz-loader__arrow { width: clamp(76px, 15vh, 132px); height: auto; overflow: visible; animation: rz-neon 1.6s ease-in-out infinite; }
-      .rz-loader--inline .rz-loader__arrow { width: 52px; }
       .rz-loader__track, .rz-loader__beam { fill: none; stroke: #ffe500; stroke-width: 9; stroke-linecap: square; stroke-linejoin: miter; }
       .rz-loader__track { opacity: 0.12; }
       .rz-loader__beam { stroke-dasharray: 100 100; animation: rz-trace 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite; }

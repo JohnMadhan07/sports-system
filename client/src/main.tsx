@@ -1,35 +1,66 @@
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import App from "./App.tsx";
 import "./index.css";
-import { AdminEvent, AdminEvents, AdminPlayers } from "./pages/Admin.tsx";
-import EventPage from "./pages/Event.tsx";
-import { EventsPage, LeaderboardPage } from "./pages/Lists.tsx";
-import Login from "./pages/Login.tsx";
-import Onboarding from "./pages/Onboarding.tsx";
-import { MyProfile, PublicProfile } from "./pages/Profile.tsx";
+import { GlobalLoader, Pending } from "./Loader.tsx";
 import { SessionProvider } from "./session.tsx";
 import { Shell } from "./ui.tsx";
+
+// Pages load as separate chunks; the neon loader covers the wait.
+const AdminEvent = lazy(() =>
+  import("./pages/Admin.tsx").then((m) => ({ default: m.AdminEvent })),
+);
+const AdminEvents = lazy(() =>
+  import("./pages/Admin.tsx").then((m) => ({ default: m.AdminEvents })),
+);
+const AdminPlayers = lazy(() =>
+  import("./pages/Admin.tsx").then((m) => ({ default: m.AdminPlayers })),
+);
+const EventPage = lazy(() => import("./pages/Event.tsx"));
+const EventsPage = lazy(() =>
+  import("./pages/Lists.tsx").then((m) => ({ default: m.EventsPage })),
+);
+const LeaderboardPage = lazy(() =>
+  import("./pages/Lists.tsx").then((m) => ({ default: m.LeaderboardPage })),
+);
+const Login = lazy(() => import("./pages/Login.tsx"));
+const Onboarding = lazy(() => import("./pages/Onboarding.tsx"));
+const MyProfile = lazy(() =>
+  import("./pages/Profile.tsx").then((m) => ({ default: m.MyProfile })),
+);
+const PublicProfile = lazy(() =>
+  import("./pages/Profile.tsx").then((m) => ({ default: m.PublicProfile })),
+);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <SessionProvider>
-        <Routes>
-          <Route path="/" element={<App />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/welcome" element={<Onboarding />} />
-          <Route path="/me" element={<MyProfile />} />
-          <Route path="/p/:id" element={<PublicProfile />} />
-          <Route path="/events" element={<EventsPage />} />
-          <Route path="/events/:slug" element={<EventPage />} />
-          <Route path="/leaderboard" element={<LeaderboardPage />} />
-          <Route path="/admin" element={<AdminEvents />} />
-          <Route path="/admin/players" element={<AdminPlayers />} />
-          <Route path="/admin/events/:id" element={<AdminEvent />} />
-          <Route path="*" element={<Shell><p className="text-ink-muted">Page not found.</p></Shell>} />
-        </Routes>
+        <GlobalLoader />
+        <Suspense fallback={<Pending />}>
+          <Routes>
+            <Route path="/" element={<App />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/welcome" element={<Onboarding />} />
+            <Route path="/me" element={<MyProfile />} />
+            <Route path="/p/:id" element={<PublicProfile />} />
+            <Route path="/events" element={<EventsPage />} />
+            <Route path="/events/:slug" element={<EventPage />} />
+            <Route path="/leaderboard" element={<LeaderboardPage />} />
+            <Route path="/admin" element={<AdminEvents />} />
+            <Route path="/admin/players" element={<AdminPlayers />} />
+            <Route path="/admin/events/:id" element={<AdminEvent />} />
+            <Route
+              path="*"
+              element={
+                <Shell>
+                  <p className="text-ink-muted">Page not found.</p>
+                </Shell>
+              }
+            />
+          </Routes>
+        </Suspense>
       </SessionProvider>
     </BrowserRouter>
   </StrictMode>,

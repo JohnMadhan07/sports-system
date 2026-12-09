@@ -5,7 +5,6 @@ import { ShareCardButton } from "../ShareCard.tsx";
 import { useApi } from "../useApi.ts";
 import { Pill, Shell, btnSecondary } from "../ui.tsx";
 import { RatingCard } from "./Profile.tsx";
-import { Loader } from "../Loader.tsx";
 
 const h2 = "m-0 font-display text-2xl font-normal sm:text-[2rem]";
 const RECENT = 6;
@@ -39,7 +38,7 @@ function entryState(e: HomeEntry): { label: string; tone: "volt" | "muted" } {
 }
 
 function MyEntries({ entries }: { entries: HomeEntry[] | undefined }) {
-  if (!entries) return <Loader inline />;
+  if (!entries) return <div className="mt-5 min-h-[80px]" />;
   if (!entries.length) return <Empty>You haven’t entered an event yet. Pick one below with your partner.</Empty>;
   return (
     <ul className="m-0 mt-5 list-none border-t border-line p-0">
@@ -72,7 +71,7 @@ function MyEntries({ entries }: { entries: HomeEntry[] | undefined }) {
 }
 
 function OpenEvents({ events, enteredSlugs }: { events: EventSummary[] | null; enteredSlugs: Set<string> | null }) {
-  if (!events || !enteredSlugs) return <Loader inline />;
+  if (!events || !enteredSlugs) return <div className="mt-5 min-h-[80px]" />;
   const open = events.filter((e) => e.registrationOpen && !enteredSlugs.has(e.slug));
   if (!open.length) {
     return <Empty>No other events are taking entries right now. New events are announced here first.</Empty>;
@@ -104,7 +103,7 @@ function OpenEvents({ events, enteredSlugs }: { events: EventSummary[] | null; e
 }
 
 function RecentResults({ matches }: { matches: PlayerMatch[] | null }) {
-  if (!matches) return <Loader inline />;
+  if (!matches) return <div className="mt-5 min-h-[80px]" />;
   if (!matches.length) return <Empty>Your verified match results will show here after your first ranked event.</Empty>;
   return (
     <ul className="m-0 mt-5 list-none border-t border-line p-0">

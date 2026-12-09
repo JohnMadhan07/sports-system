@@ -7,7 +7,6 @@ import { formatDate, type EventSummary } from "./api.ts";
 import { AccountLink } from "./ui.tsx";
 import { Leaderboard } from "./Leaderboard.tsx";
 import { useApi } from "./useApi.ts";
-import { Loader } from "./Loader.tsx";
 
 const MARQUEE_OUTLINE = "Smash · Rally · Drop · ".repeat(8);
 const MARQUEE_OUTLINE_2 = "Drop · Smash · Rally · ".repeat(8);
@@ -93,7 +92,7 @@ function EventList() {
   const { data: events, error } = useApi<EventSummary[]>("/events");
   const upcoming = events?.filter((e) => e.status !== "rated" && e.status !== "completed") ?? [];
 
-  if (!events && !error) return <div className="mt-9 border-t border-line"><Loader inline /></div>;
+  if (!events && !error) return <div className="mt-9 min-h-[100px] border-t border-line" />;
   if (!upcoming.length) {
     return (
       <>
@@ -151,7 +150,7 @@ const sectionTitle = "m-0 font-display text-[2.5rem] font-normal leading-none sm
 
 export default function App() {
   const { me, loading } = useSession();
-  if (loading) return <Loader />;
+  if (loading) return <div className="min-h-screen bg-bg" />;
   if (me && !me.onboarded) return <Navigate to="/welcome" replace />;
   if (me) return <Home me={me} />;
   return <Landing />;
