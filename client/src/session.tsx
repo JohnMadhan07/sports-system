@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, type Me } from "./api.ts";
 
 type Session = { me: Me | null; loading: boolean; refresh: () => Promise<Me | null>; signOut: () => Promise<void> };
@@ -8,10 +8,12 @@ const SessionContext = createContext<Session | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
+  const first = useRef(true);
 
   const refresh = useCallback(async () => {
     try {
-      const next = await api<Me>("/me");
+      // Only the very first check (app start) is page-level.
+      const next = await api<Me>("/me", { page: first.current });
       setMe(next);
       return next;
     } catch (err) {
@@ -19,6 +21,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setMe(null);
       return null;
     } finally {
+      first.current = false;
       setLoading(false);
     }
   }, []);

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { gradeOf, type Grade, type RatingKind } from "../../shared/rating.ts";
 import { useApi } from "./useApi.ts";
+import { Spinner } from "./Loader.tsx";
 
 type BoardRow = { name: string; rating: number; change: number; played: number; won: number };
 type Category = RatingKind;
@@ -150,7 +151,7 @@ export function Leaderboard({ limit, full }: { limit: number; full?: boolean }) 
   const [category, setCategory] = useState<Category>("doubles");
   const [grade, setGrade] = useState<Grade | "">("");
   const [query, setQuery] = useState("");
-  const { data, error } = useApi<LeaderRow[]>(`/leaderboard?kind=${category}&limit=${limit}${grade ? `&grade=${grade}` : ""}`);
+  const { data, error, fetching } = useApi<LeaderRow[]>(`/leaderboard?kind=${category}&limit=${limit}${grade ? `&grade=${grade}` : ""}`);
   const tabs: { id: Category; label: string }[] = [
     { id: "doubles", label: "Doubles" },
     { id: "mixed", label: "Mixed" },
@@ -192,7 +193,9 @@ export function Leaderboard({ limit, full }: { limit: number; full?: boolean }) 
       )}
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <Title className="m-0 font-display text-[2.5rem] font-normal leading-none sm:text-[3.5rem]">Leaderboard</Title>
+          <Title className="m-0 font-display text-[2.5rem] font-normal leading-none sm:text-[3.5rem]">
+            Leaderboard{fetching && data && <span className="ml-3 inline-block align-middle text-2xl"><Spinner label="Updating" /></span>}
+          </Title>
           <p className="m-0 mt-3 font-mono text-[13px] uppercase tracking-wide text-ink-label">Badminton {categoryLabel} · Chennai</p>
         </div>
         <div role="tablist" aria-label="Rating category" className="flex gap-1.5 rounded-full border border-line bg-surface p-1">

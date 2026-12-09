@@ -88,3 +88,55 @@ body {
   html { scroll-behavior: auto; }
   .mq-l, .mq-r, .mq-f, .live-dot, .digit { animation: none; }
 }
+
+/* Small neon arrow for in-page work (see Spinner in Loader.tsx and aria-busy in pending.ts). */
+.rz-spin {
+  width: 1em;
+  height: 1em;
+  overflow: visible;
+  vertical-align: -0.125em;
+  animation: rz-pulse 1.1s ease-in-out infinite;
+}
+.rz-spin path {
+  fill: none;
+  stroke: var(--color-volt);
+  stroke-width: 9;
+  stroke-linecap: square;
+}
+button[aria-busy="true"] {
+  cursor: progress;
+}
+button[aria-busy="true"]:disabled {
+  opacity: 1;
+}
+button[aria-busy="true"]::after {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+  margin-left: 0.55em;
+  background-color: var(--color-volt);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M14 42 32 24l18 18' fill='none' stroke='%23000' stroke-width='11' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: rz-pulse 1.1s ease-in-out infinite;
+}
+/* On volt buttons the arrow takes the button's dark text colour. */
+button.bg-volt[aria-busy="true"]::after {
+  background-color: currentColor;
+  animation-name: rz-bob;
+}
+@keyframes rz-pulse {
+  0%, 100% { opacity: 0.6; transform: translateY(12%); filter: drop-shadow(0 0 1px rgba(255, 229, 0, 0.6)); }
+  50% { opacity: 1; transform: translateY(-12%); filter: drop-shadow(0 0 3px #ffe500) drop-shadow(0 0 8px rgba(255, 229, 0, 0.7)); }
+}
+@keyframes rz-bob {
+  0%, 100% { opacity: 0.6; transform: translateY(12%); }
+  50% { opacity: 1; transform: translateY(-12%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rz-spin, button[aria-busy="true"]::after { animation: none; }
+}
+/* One indicator at a time: if the pressed button already shows the arrow, hide the section's. */
+section:has(button[aria-busy="true"]) .rz-spin {
+  display: none;
+}

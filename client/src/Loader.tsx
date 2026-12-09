@@ -20,8 +20,18 @@ export function Loader({ boot }: { boot?: boolean }) {
   );
 }
 
+/** Small inline arrow with a glow pulse, for a section refreshing in place. */
+export function Spinner({ label = "Loading" }: { label?: string }) {
+  return (
+    <svg className="rz-spin" viewBox="0 0 64 64" role="img" aria-label={label}>
+      <path d="M14 42 32 24l18 18" />
+    </svg>
+  );
+}
+
 /**
- * Shows the loader whenever any API call or lazy page is pending. It lingers a
+ * Shows the loader whenever page-level work (first load, page chunk, a page's
+ * initial data) is pending. It lingers a
  * moment after the count drops to zero so back-to-back work (session check,
  * then page chunk, then page data) reads as one load instead of flickering.
  */

@@ -148,7 +148,7 @@ export function PublicProfile() {
   useEffect(() => {
     setPlayer(null);
     setError("");
-    api<PublicPlayer>(`/players/${id}`)
+    api<PublicPlayer>(`/players/${id}`, { page: true })
       .then(setPlayer)
       .catch((err) => setError(err instanceof ApiError && err.status !== 500 ? "Player not found." : "Couldn't load this player."));
   }, [id]);

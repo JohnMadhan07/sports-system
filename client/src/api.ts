@@ -1,5 +1,5 @@
 import type { Grade, RatingKind } from "../../shared/rating.ts";
-import { beginPending } from "./pending.ts";
+import { beginPending, markTriggerBusy } from "./pending.ts";
 
 export class ApiError extends Error {
   constructor(
@@ -11,8 +11,15 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const end = beginPending();
+type ApiInit = {
+  method?: string;
+  body?: unknown;
+  /** Page-level load: show the full-screen loader. Otherwise the pressed button shows a small one. */
+  page?: boolean;
+};
+
+export async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
+  const end = init.page ? beginPending() : markTriggerBusy();
   try {
     return await request<T>(path, init);
   } finally {
@@ -20,7 +27,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   }
 }
 
-async function request<T>(path: string, init: { method?: string; body?: unknown }): Promise<T> {
+async function request<T>(path: string, init: ApiInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method: init.method ?? (init.body === undefined ? "GET" : "POST"),
     headers: init.body === undefined ? undefined : { "content-type": "application/json" },
