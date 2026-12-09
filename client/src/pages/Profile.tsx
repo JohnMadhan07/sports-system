@@ -65,10 +65,10 @@ const initials = (name: string) =>
     .join("") || "?";
 
 function Avatar({ name, photoUrl }: { name: string; photoUrl?: string | null }) {
-  const cls = "size-32 rounded-full shadow-glow-card sm:size-36";
+  const cls = "size-24 rounded-full shadow-glow-card sm:size-36";
   if (photoUrl) return <img src={photoUrl} alt="" className={`${cls} object-cover`} />;
   return (
-    <span aria-hidden className={`${cls} inline-flex items-center justify-center bg-volt font-display text-5xl text-on-volt sm:text-6xl`}>
+    <span aria-hidden className={`${cls} inline-flex items-center justify-center bg-volt font-display text-4xl text-on-volt sm:text-6xl`}>
       {initials(name)}
     </span>
   );
@@ -101,7 +101,7 @@ function GenderIcon({ gender }: { gender: "male" | "female" }) {
 /** Hexagon grade badge: volt letter when graded, a faint "?" when not. */
 function GradeBadge({ grade }: { grade: string | null }) {
   return (
-    <span className="relative inline-flex size-14 items-center justify-center" aria-label={grade ? `Grade ${grade}` : "Unrated"}>
+    <span className="relative inline-flex size-11 items-center justify-center sm:size-14" aria-label={grade ? `Grade ${grade}` : "Unrated"}>
       <svg viewBox="0 0 56 56" className="absolute inset-0 size-full" aria-hidden>
         <polygon
           points="28,3 50,15.5 50,40.5 28,53 6,40.5 6,15.5"
@@ -111,47 +111,75 @@ function GradeBadge({ grade }: { grade: string | null }) {
           strokeLinejoin="round"
         />
       </svg>
-      <span className={`relative font-display text-2xl leading-none ${grade ? "text-volt text-glow-sm" : "text-ink-faint"}`}>{grade ?? "?"}</span>
+      <span className={`relative font-display text-xl leading-none sm:text-2xl ${grade ? "text-volt text-glow-sm" : "text-ink-faint"}`}>{grade ?? "?"}</span>
     </span>
   );
 }
 
 type KindStats = { matches: number; wins: number };
 
-function Stat({ value, label }: { value: string; label: string }) {
+function Stat({ value, label, short, first }: { value: string; label: string; short?: string; first?: boolean }) {
   return (
-    <div className="flex flex-col items-center justify-center border-l border-line px-1 text-center">
-      <span className="font-mono text-xl text-ink sm:text-[1.75rem]">{value}</span>
-      <span className="mt-1 text-[13px] text-ink-label sm:text-sm">{label}</span>
+    <div className={`flex min-w-0 flex-col items-center justify-center px-1 text-center ${first ? "sm:border-l sm:border-line" : "border-l border-line"}`}>
+      <span className="font-mono text-[1.35rem] leading-none text-ink sm:text-[1.75rem]">{value}</span>
+      <span className="mt-2 whitespace-nowrap text-xs text-ink-label sm:text-sm">
+        {short ? (
+          <>
+            <span className="sm:hidden">{short}</span>
+            <span className="hidden sm:inline">{label}</span>
+          </>
+        ) : (
+          label
+        )}
+      </span>
+    </div>
+  );
+}
+
+function SkelStat() {
+  return (
+    <div className="flex flex-col items-center justify-center border-l border-line">
+      <span className="rz-skel h-6 w-12 rounded sm:h-7" />
+      <span className="mt-2 h-4" />
     </div>
   );
 }
 
 function StatsCard({ ratings, stats }: { ratings: PlayerRating[]; stats: Record<RatingKind, KindStats> | null }) {
   return (
-    <div className="mx-auto mt-8 w-full max-w-[720px] rounded-[20px] border border-line bg-surface px-4 sm:px-8">
+    <div className="mx-auto mt-6 w-full max-w-[720px] rounded-[20px] sm:mt-8 border border-line bg-surface px-4 sm:px-8">
       {KINDS.map((kind, i) => {
         const r = ratings.find((x) => x.kind === kind);
         const s = stats?.[kind];
         return (
-          <div key={kind} className={`grid grid-cols-[76px_repeat(3,minmax(0,1fr))] items-center py-6 sm:grid-cols-[120px_repeat(3,minmax(0,1fr))] ${i ? "border-t border-line" : ""}`}>
-            <div className="flex flex-col items-center gap-2 pr-2">
-              <span className="text-sm text-ink sm:text-base">{TAB_LABEL[kind]}</span>
-              <GradeBadge grade={r?.grade ?? null} />
-              {r?.provisional && <span className="font-mono text-[10px] uppercase tracking-wide text-ink-label">Provisional</span>}
+          <div
+            key={kind}
+            className={`py-5 sm:grid sm:grid-cols-[120px_repeat(3,minmax(0,1fr))] sm:items-center sm:py-6 ${i ? "border-t border-line" : ""}`}
+          >
+            {/* Mobile: badge + label header row. Desktop: a left column. */}
+            <div className="flex items-center gap-3 sm:flex-col sm:gap-2 sm:pr-2">
+              <span className="order-2 text-base font-semibold text-ink sm:order-1 sm:font-normal">{TAB_LABEL[kind]}</span>
+              <span className="order-1 sm:order-2"><GradeBadge grade={r?.grade ?? null} /></span>
+              {r?.provisional && (
+                <span className="order-3 ml-auto rounded-[3px] border border-line-strong px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-ink-label sm:ml-0 sm:border-0 sm:p-0">
+                  Provisional
+                </span>
+              )}
             </div>
-            <Stat value={r ? String(r.rating) : "—"} label="rating" />
-            {s ? (
-              <>
-                <Stat value={String(s.matches)} label="matches" />
-                <Stat value={s.matches ? `${Math.round((s.wins / s.matches) * 100)}%` : "—"} label="win rate" />
-              </>
-            ) : (
-              <>
-                <div className="flex justify-center border-l border-line"><span className="rz-skel h-7 w-10 rounded" /></div>
-                <div className="flex justify-center border-l border-line"><span className="rz-skel h-7 w-14 rounded" /></div>
-              </>
-            )}
+            <div className="mt-4 grid grid-cols-3 sm:col-span-3 sm:mt-0 sm:grid-cols-subgrid">
+              <Stat value={r ? String(r.rating) : "—"} label="rating" first />
+              {s ? (
+                <>
+                  <Stat value={String(s.matches)} label="matches" />
+                  <Stat value={s.matches ? `${Math.round((s.wins / s.matches) * 100)}%` : "—"} label="win rate" short="win %" />
+                </>
+              ) : (
+                <>
+                  <SkelStat />
+                  <SkelStat />
+                </>
+              )}
+            </div>
           </div>
         );
       })}
@@ -168,7 +196,7 @@ function KindToggle({ value, onChange }: { value: RatingKind; onChange: (k: Rati
           type="button"
           aria-pressed={value === k}
           onClick={() => onChange(k)}
-          className={`cursor-pointer rounded-full border-0 px-5 py-2 text-[15px] font-semibold transition-colors ${
+          className={`cursor-pointer rounded-full border-0 px-4 py-1.5 text-sm font-semibold sm:px-5 sm:py-2 sm:text-[15px] transition-colors ${
             value === k ? "bg-volt text-on-volt" : "bg-transparent text-ink-soft hover:text-ink"
           }`}
         >
@@ -187,7 +215,7 @@ function MatchHistory({ matches }: { matches: PlayerMatch[] }) {
   const byEvent = new Map<string, PlayerMatch[]>();
   for (const m of shown) byEvent.set(m.event.slug, [...(byEvent.get(m.event.slug) ?? []), m]);
   return (
-    <section className="mx-auto mt-14 w-full max-w-[720px]">
+    <section className="mx-auto mt-12 w-full max-w-[720px] sm:mt-14">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="m-0 font-display text-2xl font-normal">Recent matches</h2>
         <KindToggle value={kind} onChange={setKind} />
@@ -205,33 +233,37 @@ function MatchHistory({ matches }: { matches: PlayerMatch[] }) {
           </div>
           <ul className="m-0 mt-2 list-none overflow-hidden rounded-[14px] border border-line bg-surface p-0">
             {ms.map((m) => (
-              <li key={m.matchId} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-3 last:border-b-0">
+              <li key={m.matchId} className="flex items-start gap-3 border-b border-line px-3 py-3 last:border-b-0 sm:items-center sm:gap-4 sm:px-4">
                 <span
-                  className={`inline-flex size-7 items-center justify-center rounded-full font-mono text-xs ${
+                  className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs ${
                     m.won ? "bg-volt text-on-volt" : "border border-line-strong text-ink-label"
                   }`}
                 >
                   {m.won ? "W" : "L"}
                 </span>
-                <span className="flex-[1_1_240px] text-[15px]">
-                  with <Link to={`/p/${m.partner.id}`} className="text-ink no-underline hover:text-volt">{m.partner.name}</Link>{" "}
-                  <span className="text-ink-label">v</span>{" "}
-                  {m.opponents.map((o, i) => (
-                    <span key={o.id}>
-                      {i > 0 && " / "}
-                      <Link to={`/p/${o.id}`} className="text-ink no-underline hover:text-volt">{o.name}</Link>
+                <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
+                  <span className="min-w-0 flex-1 text-[15px] leading-snug">
+                    with <Link to={`/p/${m.partner.id}`} className="text-ink no-underline hover:text-volt">{m.partner.name}</Link>{" "}
+                    <span className="text-ink-label">v</span>{" "}
+                    {m.opponents.map((o, i) => (
+                      <span key={o.id}>
+                        {i > 0 && " / "}
+                        <Link to={`/p/${o.id}`} className="text-ink no-underline hover:text-volt">{o.name}</Link>
+                      </span>
+                    ))}
+                  </span>
+                  <span className="flex items-center gap-3 font-mono text-[13px] sm:text-sm">
+                    <span className="whitespace-nowrap text-xs text-ink-label">{m.stage === "group" ? `Group ${m.groupLabel}` : STAGE[m.stage]}</span>
+                    <span className="whitespace-nowrap text-ink-soft">
+                      {m.outcome === "walkover" ? "W/O" : m.games.map(([a, b]) => `${a}–${b}`).join(", ")}
+                      {m.outcome === "retired" ? " ret." : ""}
                     </span>
-                  ))}
-                  <span className="ml-2 whitespace-nowrap font-mono text-xs text-ink-label">{m.stage === "group" ? `Group ${m.groupLabel}` : STAGE[m.stage]}</span>
-                </span>
-                <span className="ml-11 font-mono text-sm text-ink-soft sm:ml-0">
-                  {m.outcome === "walkover" ? "W/O" : m.games.map(([a, b]) => `${a}–${b}`).join(", ")}
-                  {m.outcome === "retired" ? " ret." : ""}
-                </span>
-                <span className={`w-12 text-right font-mono text-sm ${m.delta > 0 ? "text-volt" : "text-ink-soft"}`}>
-                  {m.delta > 0 ? "+" : m.delta < 0 ? "−" : "±"}
-                  {Math.abs(m.delta)}
-                </span>
+                    <span className={`ml-auto w-10 text-right ${m.delta > 0 ? "text-volt" : "text-ink-soft"}`}>
+                      {m.delta > 0 ? "+" : m.delta < 0 ? "−" : "±"}
+                      {Math.abs(m.delta)}
+                    </span>
+                  </span>
+                </div>
               </li>
             ))}
           </ul>
@@ -257,12 +289,16 @@ function PlayerView({ player, own }: { player: ProfilePlayer; own?: boolean }) {
 
   return (
     <>
-      <div className="flex flex-col items-center pt-4 text-center">
+      <div className="flex flex-col items-center pt-2 text-center sm:pt-4">
         <Avatar name={player.name} photoUrl={player.photoUrl} />
-        <div className="mt-6 flex max-w-full items-center justify-center gap-3">
-          {player.gender && <GenderIcon gender={player.gender} />}
-          <h1 className="m-0 min-w-0 break-words font-display text-[2rem] font-normal leading-[1.1] sm:text-[2.5rem]">{player.name}</h1>
-        </div>
+        <h1 className="m-0 mt-5 max-w-full break-words font-display text-[1.75rem] font-normal leading-[1.15] text-balance sm:mt-6 sm:text-[2.5rem]">
+          {player.gender && (
+            <span className="mr-3 inline-flex align-middle">
+              <GenderIcon gender={player.gender} />
+            </span>
+          )}
+          {player.name}
+        </h1>
         {own && (
           <div className="mt-5 flex gap-3">
             <Link to="/welcome" className={btnSecondary}>Edit</Link>
@@ -273,7 +309,7 @@ function PlayerView({ player, own }: { player: ProfilePlayer; own?: boolean }) {
         )}
       </div>
       <StatsCard ratings={player.ratings} stats={stats} />
-      <p className="mx-auto mt-5 max-w-[720px] text-center text-sm leading-relaxed text-ink-label">
+      <p className="mx-auto mt-4 max-w-[720px] text-center text-[13px] leading-relaxed text-ink-label sm:mt-5 sm:text-sm">
         Ratings change only after ranked events, from verified results. A rating stays provisional for the first 3 events.
       </p>
       <div className="mx-auto max-w-[720px]">
