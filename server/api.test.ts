@@ -69,12 +69,21 @@ test("auth and onboarding flow", { skip: !url && "TEST_DATABASE_URL not set" }, 
   assert.equal(pub.body.phone, undefined, "phone is private");
   assert.equal(pub.body.ratings[0].peakGrade, "C");
 
+  const list = await call("/admin/players");
+  assert.equal(list.status, 200, "admin can list players");
+  const row = list.body.find((p: any) => p.id === me.body.id);
+  assert.equal(row.name, "Madhan K");
+  assert.equal(row.phone, me.body.phone);
+  assert.equal(row.onboarded, true);
+  assert.deepEqual(row.ratings.map((r: any) => [r.kind, r.rating, r.grade]), [["doubles", 1625, "C"], ["mixed", 1625, "C"]]);
+
   const rebuild = await call("/admin/ratings/rebuild", { body: {} });
   assert.equal(rebuild.status, 200, "admin can replay ratings");
   assert.equal(rebuild.body.events, 0);
 
   await call("/auth/logout", { body: {} });
   assert.equal((await call("/admin/ratings/rebuild", { body: {} })).status, 401);
+  assert.equal((await call("/admin/players")).status, 401);
   assert.equal((await call("/me")).status, 401);
 });
 

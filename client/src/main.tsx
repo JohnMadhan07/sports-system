@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import App from "./App.tsx";
 import "./index.css";
-import { AdminEvent, AdminEvents } from "./pages/Admin.tsx";
+import { AdminEvent, AdminEvents, AdminPlayers } from "./pages/Admin.tsx";
 import EventPage from "./pages/Event.tsx";
 import { EventsPage, LeaderboardPage } from "./pages/Lists.tsx";
 import Login from "./pages/Login.tsx";
@@ -26,6 +26,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/events/:slug" element={<EventPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/admin" element={<AdminEvents />} />
+          <Route path="/admin/players" element={<AdminPlayers />} />
           <Route path="/admin/events/:id" element={<AdminEvent />} />
           <Route path="*" element={<Shell><p className="text-ink-muted">Page not found.</p></Shell>} />
         </Routes>

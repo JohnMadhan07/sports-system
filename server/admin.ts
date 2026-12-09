@@ -5,7 +5,7 @@ import { getPool } from "./db.js";
 import { drawGroups, drawKnockouts, recordResult, resultSchema } from "./draw/service.js";
 import { categoriesOf, eventJson, getEvent, teamsOf, withTx } from "./events.js";
 import { HttpError, parse } from "./http.js";
-import { slugify } from "../shared/rating.js";
+import { PROVISIONAL_EVENTS, gradeOf, slugify, type RatingKind } from "../shared/rating.js";
 import { rebuildRatings, setEventRated } from "./rating/rebuild.js";
 
 export const adminRouter = Router();
@@ -28,6 +28,46 @@ adminRouter.post("/events/:id/unrate", async (req, res) => {
 /** Replay every rated event from scratch (after a parameter change). */
 adminRouter.post("/ratings/rebuild", async (_req, res) => {
   res.json(await withTx((c) => rebuildRatings(c)));
+});
+
+// ---- Players ---------------------------------------------------------------
+
+type PlayerRow = {
+  id: string; phone: string; name: string | null; gender: string | null; is_admin: boolean;
+  onboarded_at: Date | null; created_at: Date; entries: number;
+  ratings: { kind: RatingKind; rating: number; events_played: number }[] | null;
+};
+
+/** Every registered player (signed in at least once), newest first, with ratings and entry counts. */
+adminRouter.get("/players", async (_req, res) => {
+  const { rows } = await getPool().query<PlayerRow>(
+    `select p.id, p.phone, p.name, p.gender, p.is_admin, p.onboarded_at, p.created_at,
+            (select count(*)::int from teams t
+              where p.id in (t.player1_id, t.player2_id) and t.status not in ('withdrawn', 'removed')) as entries,
+            (select json_agg(json_build_object('kind', r.kind, 'rating', r.rating, 'events_played', r.events_played) order by r.kind)
+               from ratings r where r.player_id = p.id) as ratings
+       from players p
+      order by p.created_at desc`,
+  );
+  res.json(
+    rows.map((p) => ({
+      id: p.id,
+      phone: p.phone,
+      name: p.name,
+      gender: p.gender,
+      isAdmin: p.is_admin,
+      onboarded: p.onboarded_at != null,
+      joinedAt: p.created_at.toISOString(),
+      entries: p.entries,
+      ratings: (p.ratings ?? []).map((r) => ({
+        kind: r.kind,
+        rating: Math.round(r.rating),
+        grade: gradeOf(r.rating),
+        eventsPlayed: r.events_played,
+        provisional: r.events_played < PROVISIONAL_EVENTS,
+      })),
+    })),
+  );
 });
 
 // ---- Events and categories -------------------------------------------------

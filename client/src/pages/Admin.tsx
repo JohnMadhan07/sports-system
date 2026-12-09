@@ -1,6 +1,6 @@
-import { useState, type FormEvent, type ReactNode } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { slugify, type Grade } from "../../../shared/rating.ts";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Link, NavLink, Navigate, useNavigate, useParams } from "react-router";
+import { slugify, type Grade, type RatingKind } from "../../../shared/rating.ts";
 import { api, ApiError, formatDate, KIND_LABEL, type AdminEventDetail, type EventSummary } from "../api.ts";
 import { useSession } from "../session.tsx";
 import { CategoryDraw, teamNames, type DrawCategory } from "../Draw.tsx";
@@ -22,6 +22,21 @@ function AdminOnly({ children }: { children: ReactNode }) {
   if (!me) return <Navigate to="/login" replace />;
   if (!me.isAdmin) return <Shell><p className="text-ink-muted">Organisers only.</p></Shell>;
   return <>{children}</>;
+}
+
+/** Organiser heading with Events / Players tabs. */
+function AdminHeader() {
+  const tab = ({ isActive }: { isActive: boolean }) =>
+    `border-b-2 pb-2 no-underline ${isActive ? "border-volt text-ink" : "border-transparent text-ink-label hover:text-ink"}`;
+  return (
+    <>
+      <h1 className="m-0 font-display text-[2.5rem] font-normal leading-none">Organiser</h1>
+      <nav className="mt-6 flex gap-6 border-b border-line font-mono text-[13px] uppercase">
+        <NavLink to="/admin" end className={tab}>Events</NavLink>
+        <NavLink to="/admin/players" className={tab}>Players</NavLink>
+      </nav>
+    </>
+  );
 }
 
 /** Runs an API action with busy/error state. */
@@ -113,7 +128,7 @@ function AdminEventsInner() {
 
   return (
     <Shell>
-      <h1 className="m-0 font-display text-[2.5rem] font-normal leading-none">Organiser</h1>
+      <AdminHeader />
       <h2 className="m-0 mt-10 font-display text-2xl font-normal">Events</h2>
       <ul className="m-0 mt-3 list-none border-t border-line p-0">
         {events?.map((e) => (
@@ -394,6 +409,143 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
           </button>
         </form>
       </section>
+    </Shell>
+  );
+}
+
+// ---- Players ----------------------------------------------------------------
+
+type AdminPlayerRating = { kind: RatingKind; rating: number; grade: Grade; eventsPlayed: number; provisional: boolean };
+type AdminPlayer = {
+  id: string;
+  phone: string;
+  name: string | null;
+  gender: "male" | "female" | null;
+  isAdmin: boolean;
+  onboarded: boolean;
+  joinedAt: string;
+  entries: number;
+  ratings: AdminPlayerRating[];
+};
+
+export function AdminPlayers() {
+  return (
+    <AdminOnly>
+      <AdminPlayersInner />
+    </AdminOnly>
+  );
+}
+
+const joined = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+
+function RatingCell({ r }: { r: AdminPlayerRating | undefined }) {
+  if (!r) return <span className="text-ink-faint">–</span>;
+  return (
+    <span className="whitespace-nowrap font-mono">
+      <span className="text-volt">{r.grade}</span> · {r.rating}
+      {r.provisional && <span className="ml-1 text-ink-faint" title={`Provisional: ${r.eventsPlayed} rated events`}>P</span>}
+    </span>
+  );
+}
+
+function AdminPlayersInner() {
+  const { data: players, error } = useApi<AdminPlayer[]>("/admin/players");
+  const [q, setQ] = useState("");
+  const [grade, setGrade] = useState<Grade | "">("");
+
+  const shown = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const digits = term.replace(/\D/g, "");
+    return (players ?? []).filter((p) => {
+      if (grade && p.ratings.find((r) => r.kind === "doubles")?.grade !== grade) return false;
+      if (!term) return true;
+      return (p.name ?? "").toLowerCase().includes(term) || (digits.length >= 3 && p.phone.replace(/\D/g, "").includes(digits));
+    });
+  }, [players, q, grade]);
+
+  const total = players?.length ?? 0;
+  const onboarded = players?.filter((p) => p.onboarded).length ?? 0;
+  const rated = players?.filter((p) => p.ratings.some((r) => r.eventsPlayed > 0)).length ?? 0;
+
+  return (
+    <Shell>
+      <AdminHeader />
+      {error && <p className="mt-6 text-ink-muted">{error.message}</p>}
+
+      <dl className="m-0 mt-8 grid grid-cols-3 gap-px overflow-hidden rounded border border-line bg-line">
+        {[
+          ["Registered", total],
+          ["Profile done", onboarded],
+          ["Rated", rated],
+        ].map(([k, v]) => (
+          <div key={k} className="bg-bg px-4 py-4">
+            <dt className={label}>{k}</dt>
+            <dd className="m-0 mt-1 font-display text-3xl">{players ? v : "–"}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-6 flex flex-wrap items-end gap-3">
+        <div className="flex-[1_1_260px]">
+          <label htmlFor="player-search" className={label}>Search</label>
+          <input id="player-search" type="search" className={`${input} mt-2`} placeholder="Name or phone" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="player-grade" className={label}>Doubles grade</label>
+          <select id="player-grade" className={`${input} mt-2`} value={grade} onChange={(e) => setGrade(e.target.value as Grade | "")}>
+            <option value="">All</option>
+            {(["A", "B", "C", "D", "E"] as const).map((g) => <option key={g} value={g}>{g}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <p className="mt-4 font-mono text-xs uppercase text-ink-label">
+        {players ? `${shown.length} of ${total} players` : "Loading…"}
+      </p>
+
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full border-collapse text-left text-sm">
+          <thead className="font-mono text-xs uppercase text-ink-label">
+            <tr>
+              <th className="border-b border-line py-2 pr-4 font-normal">Player</th>
+              <th className="border-b border-line py-2 pr-4 font-normal">Phone</th>
+              <th className="border-b border-line py-2 pr-4 font-normal">Doubles</th>
+              <th className="border-b border-line py-2 pr-4 font-normal">Mixed</th>
+              <th className="border-b border-line py-2 pr-4 font-normal">Entries</th>
+              <th className="border-b border-line py-2 font-normal">Joined</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((p) => (
+              <tr key={p.id} className="hover:bg-surface-hover">
+                <td className="border-b border-line py-2.5 pr-4">
+                  {p.onboarded ? (
+                    <Link to={`/p/${p.id}`} className="font-semibold text-ink no-underline hover:text-volt">{p.name}</Link>
+                  ) : (
+                    <span className="text-ink-faint">{p.name ?? "No profile yet"}</span>
+                  )}
+                  {p.gender && <span className="ml-2 font-mono text-xs text-ink-label">{p.gender === "male" ? "M" : "F"}</span>}
+                  {p.isAdmin && <span className="ml-2"><Pill tone="muted">Organiser</Pill></span>}
+                </td>
+                <td className="whitespace-nowrap border-b border-line py-2.5 pr-4 font-mono text-xs">
+                  <a href={`tel:${p.phone}`} className="text-ink-soft no-underline hover:text-ink">{p.phone}</a>
+                </td>
+                <td className="border-b border-line py-2.5 pr-4"><RatingCell r={p.ratings.find((r) => r.kind === "doubles")} /></td>
+                <td className="border-b border-line py-2.5 pr-4"><RatingCell r={p.ratings.find((r) => r.kind === "mixed")} /></td>
+                <td className="border-b border-line py-2.5 pr-4 font-mono">{p.entries}</td>
+                <td className="whitespace-nowrap border-b border-line py-2.5 font-mono text-xs text-ink-label">{joined(p.joinedAt)}</td>
+              </tr>
+            ))}
+            {players && shown.length === 0 && (
+              <tr><td colSpan={6} className="py-4 text-ink-label">{total ? "No players match." : "No players yet."}</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-4 text-sm text-ink-label">
+        Grade and rating are the current ones; P means provisional (fewer than 3 rated events). Players who signed in but haven't finished their profile show greyed out.
+      </p>
     </Shell>
   );
 }
