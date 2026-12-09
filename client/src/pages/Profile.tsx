@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { RatingKind } from "../../../shared/rating.ts";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { api, ApiError, formatDate, type PlayerMatch, type PlayerRating, type PublicPlayer } from "../api.ts";
+import { GradeBadge } from "../GradeBadge.tsx";
 import { ShareCardButton } from "../ShareCard.tsx";
 import { useApi } from "../useApi.ts";
 import { useSession } from "../session.tsx";
@@ -94,24 +95,6 @@ function GenderIcon({ gender }: { gender: "male" | "female" }) {
           </>
         )}
       </svg>
-    </span>
-  );
-}
-
-/** Hexagon grade badge: volt letter when graded, a faint "?" when not. */
-function GradeBadge({ grade }: { grade: string | null }) {
-  return (
-    <span className="relative inline-flex size-11 items-center justify-center sm:size-14" aria-label={grade ? `Grade ${grade}` : "Unrated"}>
-      <svg viewBox="0 0 56 56" className="absolute inset-0 size-full" aria-hidden>
-        <polygon
-          points="28,3 50,15.5 50,40.5 28,53 6,40.5 6,15.5"
-          fill={grade ? "rgba(255,229,0,0.08)" : "none"}
-          stroke={grade ? "var(--color-volt)" : "var(--color-ink-faint)"}
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span className={`relative font-display text-xl leading-none sm:text-2xl ${grade ? "text-volt text-glow-sm" : "text-ink-faint"}`}>{grade ?? "?"}</span>
     </span>
   );
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { gradeOf, type Grade, type RatingKind } from "../../shared/rating.ts";
+import { GradeBadge } from "./GradeBadge.tsx";
 import { useApi } from "./useApi.ts";
 
 type BoardRow = { name: string; rating: number; change: number; played: number; won: number };
@@ -78,18 +79,18 @@ const initials = (name: string) =>
     .join("");
 
 /** Column layout shared by the header and every row, so they line up. */
-const COLS = "grid grid-cols-[44px_minmax(0,1fr)_76px_52px] items-center gap-x-3 sm:grid-cols-[56px_minmax(0,1fr)_104px_72px_80px] sm:gap-x-4";
+const COLS = "grid grid-cols-[34px_minmax(0,1fr)_66px_44px] items-center gap-x-2 min-[360px]:grid-cols-[44px_minmax(0,1fr)_76px_52px] min-[360px]:gap-x-3 sm:grid-cols-[56px_minmax(0,1fr)_104px_72px_80px] sm:gap-x-4";
 
 function RankBadge({ rank }: { rank: number }) {
   if (rank === 1)
     return (
-      <span className="inline-flex size-9 items-center justify-center rounded-full bg-volt font-display text-base text-on-volt shadow-glow-sm" aria-label="Rank 1">
+      <span className="inline-flex size-8 items-center justify-center rounded-full min-[360px]:size-9 bg-volt font-display text-base text-on-volt shadow-glow-sm" aria-label="Rank 1">
         1
       </span>
     );
   if (rank <= 3)
     return (
-      <span className="inline-flex size-9 items-center justify-center rounded-full border border-volt font-display text-base text-volt" aria-label={`Rank ${rank}`}>
+      <span className="inline-flex size-8 items-center justify-center rounded-full min-[360px]:size-9 border border-volt font-display text-base text-volt" aria-label={`Rank ${rank}`}>
         {rank}
       </span>
     );
@@ -115,16 +116,20 @@ function PlayerCell({ r }: { r: Row }) {
       >
         {initials(r.name)}
       </span>
+      <span className="hidden sm:inline-flex">
+        <GradeBadge grade={gradeOf(r.rating)} size="sm" />
+      </span>
       <div className="flex min-w-0 flex-col">
         <span className="flex min-w-0 text-[15px] font-semibold sm:text-base">{name}</span>
-        <span className="mt-0.5 font-mono text-[11px] uppercase tracking-wide text-ink-label">
-          Grade {gradeOf(r.rating)}
+        <span className="mt-1 flex items-center gap-2 sm:mt-0.5">
+          <span className="sm:hidden">
+            <GradeBadge grade={gradeOf(r.rating)} size="xs" />
+          </span>
           {r.provisional && (
-            <>
-              {" · "}
+            <span className="font-mono text-[11px] uppercase tracking-wide text-ink-label">
               <span className="sm:hidden">prov.</span>
               <span className="hidden sm:inline">provisional</span>
-            </>
+            </span>
           )}
         </span>
       </div>
@@ -195,7 +200,7 @@ export function Leaderboard({ limit, full }: { limit: number; full?: boolean }) 
       )}
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <Title className="m-0 font-display text-[2.5rem] font-normal leading-none sm:text-[3.5rem]">
+          <Title className="m-0 font-display text-[2rem] font-normal min-[360px]:text-[2.5rem] leading-none sm:text-[3.5rem]">
             Leaderboard
           </Title>
           <p className="m-0 mt-3 font-mono text-[13px] uppercase tracking-wide text-ink-label">Badminton {categoryLabel} · Chennai</p>
@@ -325,10 +330,11 @@ function SkeletonRows({ count }: { count: number }) {
             <span className="rz-skel size-8 rounded-full" />
           </span>
           <span className="flex min-w-0 items-center gap-3">
-            <span className="rz-skel size-9 shrink-0 rounded-full" />
+            <span className="rz-skel hidden size-10 shrink-0 rounded-full sm:block" />
+            <span className="rz-skel hidden size-9 shrink-0 sm:block" style={{ clipPath: "polygon(50% 5%, 89% 28%, 89% 72%, 50% 95%, 11% 72%, 11% 28%)" }} />
             <span className="flex min-w-0 flex-col gap-1.5">
               <span className="rz-skel h-3.5 rounded" style={{ width: `${7 + ((i * 3) % 5)}rem`, maxWidth: "100%" }} />
-              <span className="rz-skel h-2.5 w-12 rounded" />
+              <span className="rz-skel h-5 w-5 rounded sm:h-2.5 sm:w-12" />
             </span>
           </span>
           <span className="flex justify-end">
