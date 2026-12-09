@@ -3,6 +3,7 @@ import { formatDate, type EventSummary } from "../api.ts";
 import { Leaderboard } from "../Leaderboard.tsx";
 import { useApi } from "../useApi.ts";
 import { Pill, Shell } from "../ui.tsx";
+import { Loader } from "../Loader.tsx";
 
 export function LeaderboardPage() {
   return (
@@ -54,7 +55,7 @@ export function EventsPage() {
     <Shell>
       <h1 className="m-0 font-display text-[2.5rem] font-normal leading-none sm:text-[3.5rem]">Events</h1>
       <h2 className="m-0 mt-10 font-display text-2xl font-normal">Upcoming</h2>
-      {events && !upcoming.length ? <p className="mt-3 text-ink-label">No upcoming events yet.</p> : <EventRows events={upcoming} />}
+      {!events ? <Loader inline /> : !upcoming.length ? <p className="mt-3 text-ink-label">No upcoming events yet.</p> : <EventRows events={upcoming} />}
       {past.length > 0 && (
         <>
           <h2 className="m-0 mt-12 font-display text-2xl font-normal">Past results</h2>

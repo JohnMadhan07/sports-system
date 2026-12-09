@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { gradeOf, type Grade, type RatingKind } from "../../shared/rating.ts";
 import { useApi } from "./useApi.ts";
+import { Loader } from "./Loader.tsx";
 
 type BoardRow = { name: string; rating: number; change: number; played: number; won: number };
 type Category = RatingKind;
@@ -277,7 +278,7 @@ export function Leaderboard({ limit, full }: { limit: number; full?: boolean }) 
             </li>
           ))}
         </ol>
-        {loading && <p className="m-0 px-5 py-6 font-mono text-[13px] text-ink-label">Loading…</p>}
+        {loading && <Loader inline />}
         {!loading && shown.length === 0 && (
           <p className="m-0 px-5 py-6 text-ink-label">
             {q

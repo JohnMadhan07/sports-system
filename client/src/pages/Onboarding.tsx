@@ -4,6 +4,7 @@ import { SIGNUP_QUESTIONS, gradeOf, startingRating, type SignupAnswers } from ".
 import { api, ApiError, type Me } from "../api.ts";
 import { useSession } from "../session.tsx";
 import { ErrorText, Shell, btnPrimary, input, label } from "../ui.tsx";
+import { Loader } from "../Loader.tsx";
 
 type Key = keyof SignupAnswers;
 const KEYS = Object.keys(SIGNUP_QUESTIONS) as Key[];
@@ -23,7 +24,7 @@ function Choice({ name, value, checked, onChange, children }: { name: string; va
 
 export default function Onboarding() {
   const { me, loading } = useSession();
-  if (loading) return null;
+  if (loading) return <Loader />;
   if (!me) return <Navigate to="/login" replace />;
   return <OnboardingForm me={me} />;
 }

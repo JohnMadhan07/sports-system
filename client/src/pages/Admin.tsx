@@ -6,6 +6,7 @@ import { useSession } from "../session.tsx";
 import { CategoryDraw, teamNames, type DrawCategory } from "../Draw.tsx";
 import { useApi } from "../useApi.ts";
 import { ErrorText, Pill, Shell, btnPrimary, btnSecondary, input, label } from "../ui.tsx";
+import { Loader } from "../Loader.tsx";
 
 const STATUS_LABEL: Record<EventSummary["status"], string> = {
   draft: "Draft",
@@ -18,7 +19,7 @@ const STATUS_LABEL: Record<EventSummary["status"], string> = {
 
 function AdminOnly({ children }: { children: ReactNode }) {
   const { me, loading } = useSession();
-  if (loading) return null;
+  if (loading) return <Loader />;
   if (!me) return <Navigate to="/login" replace />;
   if (!me.isAdmin) return <Shell><p className="text-ink-muted">Organisers only.</p></Shell>;
   return <>{children}</>;
@@ -176,7 +177,7 @@ function AdminEventInner() {
   const { data: event, error: loadError, reload } = useApi<AdminEventDetail>(`/admin/events/${id}`);
   const { data: draw, reload: reloadDraw } = useApi<DrawCategory[]>(event ? `/events/${event.slug}/draw` : null);
   if (loadError) return <Shell><p className="text-ink-muted">{loadError.message}</p></Shell>;
-  if (!event) return <Shell>{null}</Shell>;
+  if (!event) return <Loader />;
   return <AdminEventView key={event.id} event={event} draw={draw} reload={() => (reload(), reloadDraw())} />;
 }
 
@@ -501,7 +502,7 @@ function AdminPlayersInner() {
       </div>
 
       <p className="mt-4 font-mono text-xs uppercase text-ink-label">
-        {players ? `${shown.length} of ${total} players` : "Loading…"}
+        {players ? `${shown.length} of ${total} players` : "\u00a0"}
       </p>
 
       <div className="mt-2 overflow-x-auto">
@@ -542,6 +543,7 @@ function AdminPlayersInner() {
             )}
           </tbody>
         </table>
+        {!players && !error && <Loader inline />}
       </div>
       <p className="mt-4 text-sm text-ink-label">
         Grade and rating are the current ones; P means provisional (fewer than 3 rated events). Players who signed in but haven't finished their profile show greyed out.
