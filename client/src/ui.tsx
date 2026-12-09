@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { BRAND } from "./brand.ts";
+import { Logo } from "./Logo.tsx";
 import { useSession } from "./session.tsx";
 
 export const btnPrimary =
@@ -36,7 +37,8 @@ export function Shell({ children, narrow }: { children: ReactNode; narrow?: bool
   return (
     <div className="min-h-screen bg-bg text-ink">
       <nav className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-6 py-[26px] sm:px-8">
-        <Link to="/" className="font-display text-2xl text-volt no-underline">
+        <Link to="/" className="flex items-center gap-3 font-display text-2xl text-volt no-underline">
+          <Logo size={34} />
           {BRAND}
         </Link>
         <div className="flex flex-wrap items-center gap-[26px] font-mono text-[13px] uppercase">

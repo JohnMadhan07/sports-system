@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BRAND } from "./brand.ts";
+import { Logo } from "./Logo.tsx";
 import { Link, Navigate } from "react-router";
 import Home from "./pages/Home.tsx";
 import { useSession } from "./session.tsx";
@@ -167,7 +168,8 @@ function Landing() {
       </a>
 
       <nav className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-6 py-[26px] sm:px-8">
-        <a href="/" className="font-display text-2xl text-volt no-underline">
+        <a href="/" className="flex items-center gap-3 font-display text-2xl text-volt no-underline">
+          <Logo size={34} />
           {BRAND}
         </a>
         <div className="flex flex-wrap items-center gap-[26px] font-mono text-[13px] uppercase">
@@ -282,7 +284,7 @@ function Landing() {
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-5 p-8 font-mono text-[13px] text-ink-label">
-          <div className="font-display text-xl text-volt">{BRAND}</div>
+          <div className="flex items-center gap-2.5 font-display text-xl text-volt"><Logo size={26} />{BRAND}</div>
           <div className="flex flex-wrap gap-[22px] uppercase">
             <Link to="/events" className="text-ink-label no-underline hover:text-ink">Events</Link>
             <Link to="/leaderboard" className="text-ink-label no-underline hover:text-ink">Leaderboard</Link>
