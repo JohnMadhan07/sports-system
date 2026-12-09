@@ -70,27 +70,20 @@ type Row = {
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
 const winPct = (r: Row) => (r.matches ? `${Math.round((r.wins / r.matches) * 100)}%` : "–");
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
 
 /** Column layout shared by the header and every row, so they line up. */
-const COLS = "grid grid-cols-[34px_minmax(0,1fr)_66px_44px] items-center gap-x-2 min-[360px]:grid-cols-[44px_minmax(0,1fr)_76px_52px] min-[360px]:gap-x-3 sm:grid-cols-[56px_minmax(0,1fr)_104px_72px_80px] sm:gap-x-4";
+const COLS = "grid grid-cols-[32px_minmax(0,1fr)_34px_62px] items-center gap-x-1.5 min-[360px]:grid-cols-[32px_minmax(0,1fr)_36px_64px_42px] min-[360px]:gap-x-2 sm:grid-cols-[56px_minmax(0,1fr)_64px_104px_72px_80px] sm:gap-x-4";
 
 function RankBadge({ rank }: { rank: number }) {
   if (rank === 1)
     return (
-      <span className="inline-flex size-8 items-center justify-center rounded-full min-[360px]:size-9 bg-volt font-display text-base text-on-volt shadow-glow-sm" aria-label="Rank 1">
+      <span className="inline-flex size-8 items-center justify-center rounded-full sm:size-9 bg-volt font-display text-base text-on-volt shadow-glow-sm" aria-label="Rank 1">
         1
       </span>
     );
   if (rank <= 3)
     return (
-      <span className="inline-flex size-8 items-center justify-center rounded-full min-[360px]:size-9 border border-volt font-display text-base text-volt" aria-label={`Rank ${rank}`}>
+      <span className="inline-flex size-8 items-center justify-center rounded-full sm:size-9 border border-volt font-display text-base text-volt" aria-label={`Rank ${rank}`}>
         {rank}
       </span>
     );
@@ -98,41 +91,21 @@ function RankBadge({ rank }: { rank: number }) {
 }
 
 function PlayerCell({ r }: { r: Row }) {
-  const top = r.rank === 1;
-  const name = r.playerId ? (
-    <Link to={`/p/${r.playerId}`} className="truncate text-ink no-underline hover:text-volt">
-      {r.name}
-    </Link>
-  ) : (
-    <span className="truncate">{r.name}</span>
-  );
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <span
-        aria-hidden
-        className={`hidden size-10 shrink-0 items-center justify-center rounded-full border font-mono text-[13px] sm:inline-flex ${
-          top ? "border-volt bg-volt/10 text-volt" : "border-line-strong bg-surface-raised text-ink-soft"
-        }`}
-      >
-        {initials(r.name)}
-      </span>
-      <span className="hidden sm:inline-flex">
-        <GradeBadge grade={gradeOf(r.rating)} size="sm" />
-      </span>
-      <div className="flex min-w-0 flex-col">
-        <span className="flex min-w-0 text-[15px] font-semibold sm:text-base">{name}</span>
-        <span className="mt-1 flex items-center gap-2 sm:mt-0.5">
-          <span className="sm:hidden">
-            <GradeBadge grade={gradeOf(r.rating)} size="xs" />
-          </span>
-          {r.provisional && (
-            <span className="font-mono text-[11px] uppercase tracking-wide text-ink-label">
-              <span className="sm:hidden">prov.</span>
-              <span className="hidden sm:inline">provisional</span>
-            </span>
-          )}
+    <div className="flex min-w-0 flex-col">
+      {r.playerId ? (
+        <Link to={`/p/${r.playerId}`} className="line-clamp-2 break-words text-[15px] font-semibold leading-snug text-ink no-underline hover:text-volt sm:truncate sm:text-base">
+          {r.name}
+        </Link>
+      ) : (
+        <span className="line-clamp-2 break-words text-[15px] font-semibold leading-snug sm:truncate sm:text-base">{r.name}</span>
+      )}
+      {r.provisional && (
+        <span className="mt-0.5 font-mono text-[11px] uppercase tracking-wide text-ink-label">
+          <span className="sm:hidden">prov.</span>
+          <span className="hidden sm:inline">provisional</span>
         </span>
-      </div>
+      )}
     </div>
   );
 }
@@ -264,8 +237,9 @@ export function Leaderboard({ limit, full }: { limit: number; full?: boolean }) 
         <div className={`${COLS} border-b border-line px-3 py-3 font-mono text-[11px] uppercase tracking-wide text-ink-label sm:px-5`} aria-hidden>
           <span className="text-center">Pos</span>
           <span>Player</span>
+          <span className="text-center">Grade</span>
           <span className="text-right">Rating</span>
-          <span className="text-right">Win %</span>
+          <span className="hidden text-right min-[360px]:block">Win %</span>
           <span className="hidden text-right sm:block">Matches</span>
         </div>
         {loading && <SkeletonRows count={Math.min(limit, 8)} />}
@@ -279,11 +253,14 @@ export function Leaderboard({ limit, full }: { limit: number; full?: boolean }) 
                 <RankBadge rank={r.rank} />
               </span>
               <PlayerCell r={r} />
+              <span className="flex justify-center">
+                <GradeBadge grade={gradeOf(r.rating)} size="sm" />
+              </span>
               <span className="flex flex-col items-end">
                 <span className={`font-mono text-base tabular-nums sm:text-lg ${r.rank === 1 ? "text-volt" : "text-ink"}`}>{fmt(r.rating)}</span>
                 {r.change !== 0 && <Change value={r.change} />}
               </span>
-              <span className="text-right font-mono text-sm tabular-nums text-ink-soft">{winPct(r)}</span>
+              <span className="hidden text-right font-mono text-sm tabular-nums text-ink-soft min-[360px]:block">{winPct(r)}</span>
               <span className="hidden text-right font-mono text-sm tabular-nums text-ink-soft sm:block">{r.matches}</span>
             </li>
           ))}
@@ -329,18 +306,17 @@ function SkeletonRows({ count }: { count: number }) {
           <span className="flex justify-center">
             <span className="rz-skel size-8 rounded-full" />
           </span>
-          <span className="flex min-w-0 items-center gap-3">
-            <span className="rz-skel hidden size-10 shrink-0 rounded-full sm:block" />
-            <span className="rz-skel hidden size-9 shrink-0 sm:block" style={{ clipPath: "polygon(50% 5%, 89% 28%, 89% 72%, 50% 95%, 11% 72%, 11% 28%)" }} />
-            <span className="flex min-w-0 flex-col gap-1.5">
-              <span className="rz-skel h-3.5 rounded" style={{ width: `${7 + ((i * 3) % 5)}rem`, maxWidth: "100%" }} />
-              <span className="rz-skel h-5 w-5 rounded sm:h-2.5 sm:w-12" />
-            </span>
+          <span className="flex min-w-0 flex-col gap-1.5">
+            <span className="rz-skel h-3.5 rounded" style={{ width: `${7 + ((i * 3) % 5)}rem`, maxWidth: "100%" }} />
+            <span className="rz-skel h-2.5 w-12 rounded" />
+          </span>
+          <span className="flex justify-center">
+            <span className="rz-skel size-8 sm:size-9" style={{ clipPath: "polygon(50% 5%, 89% 28%, 89% 72%, 50% 95%, 11% 72%, 11% 28%)" }} />
           </span>
           <span className="flex justify-end">
             <span className="rz-skel h-4 w-12 rounded" />
           </span>
-          <span className="flex justify-end">
+          <span className="hidden justify-end min-[360px]:flex">
             <span className="rz-skel h-3.5 w-9 rounded" />
           </span>
           <span className="hidden justify-end sm:flex">
