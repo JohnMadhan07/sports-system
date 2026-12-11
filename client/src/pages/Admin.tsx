@@ -298,6 +298,8 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
             </li>
           ))}
         </ul>
+        <div className="mt-8 border border-line p-4 sm:p-5">
+        <h3 className="m-0 text-lg font-semibold">Add a category</h3>
         <form onSubmit={addCategory} className="mt-4 flex flex-wrap items-end gap-3">
           <div className="flex-[1_1_200px]">
             <label htmlFor="cat-name" className={label}>Name</label>
@@ -327,6 +329,7 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
           </div>
           <button type="submit" className={btnSecondary} disabled={cats.busy}>Add category</button>
         </form>
+        </div>
         <ErrorText>{cats.error}</ErrorText>
       </section>
 
