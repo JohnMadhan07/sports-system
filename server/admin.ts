@@ -200,17 +200,21 @@ const categorySchema = z.object({
   kind: z.enum(["doubles", "mixed"]),
   name: z.string().trim().min(1).max(60),
   maxGrade: z.enum(["A", "B", "C", "D", "E"]).nullable().default(null),
+  // Doubles only: men's, women's, or open (null).
+  gender: z.enum(["male", "female"]).nullable().default(null),
 });
 
 adminRouter.post("/events/:id/categories", async (req, res) => {
   const id = parse(z.uuid(), req.params.id);
   const b = parse(categorySchema, req.body);
+  if (b.kind === "mixed" && b.gender) throw new HttpError(400, "Mixed doubles is always one man and one woman.", "mixed_gender");
   const { rows } = await getPool()
-    .query<{ id: string }>("insert into categories (event_id, kind, name, max_grade) values ($1, $2, $3, $4) returning id", [
+    .query<{ id: string }>("insert into categories (event_id, kind, name, max_grade, gender) values ($1, $2, $3, $4, $5) returning id", [
       id,
       b.kind,
       b.name,
       b.maxGrade,
+      b.gender,
     ])
     .catch((err) => {
       if (err.code === "23505") throw new HttpError(409, "A category with that name exists.", "duplicate");
@@ -218,6 +222,25 @@ adminRouter.post("/events/:id/categories", async (req, res) => {
       throw err;
     });
   res.status(201).json({ id: rows[0]!.id });
+});
+
+/** Change a doubles category to men's, women's or open. Refused if entered teams wouldn't fit. */
+adminRouter.patch("/categories/:id", async (req, res) => {
+  const id = parse(z.uuid(), req.params.id);
+  const { gender } = parse(z.object({ gender: z.enum(["male", "female"]).nullable() }), req.body);
+  const cat = (await getPool().query<{ kind: string }>("select kind from categories where id = $1", [id])).rows[0];
+  if (!cat) throw new HttpError(404, "Category not found", "not_found");
+  if (cat.kind === "mixed" && gender) throw new HttpError(400, "Mixed doubles is always one man and one woman.", "mixed_gender");
+  if (gender) {
+    const { rowCount } = await getPool().query(
+      `select 1 from teams t join players p on p.id in (t.player1_id, t.player2_id)
+        where t.category_id = $1 and t.status in ('pending_payment', 'confirmed') and p.gender is distinct from $2::gender limit 1`,
+      [id, gender],
+    );
+    if (rowCount) throw new HttpError(409, `Some entered teams aren't all ${gender === "male" ? "men" : "women"}. Move or remove them first.`, "teams_dont_fit");
+  }
+  await getPool().query("update categories set gender = $2 where id = $1", [id, gender]);
+  res.json({ ok: true });
 });
 
 adminRouter.delete("/categories/:id", async (req, res) => {

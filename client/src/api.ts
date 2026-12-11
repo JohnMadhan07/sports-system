@@ -90,7 +90,7 @@ export type PublicPlayer = {
   ratings: PlayerRating[];
 };
 
-export type Category = { id: string; kind: RatingKind; name: string; maxGrade: Grade | null; entries: number };
+export type Category = { id: string; kind: RatingKind; name: string; maxGrade: Grade | null; gender: "male" | "female" | null; entries: number };
 
 export type EventSummary = {
   id: string;
@@ -132,6 +132,12 @@ export function formatDate(iso: string | null, opts: Intl.DateTimeFormatOptions 
 }
 
 export const KIND_LABEL = { doubles: "Doubles", mixed: "Mixed doubles" } as const;
+
+/** "Men's doubles", "Women's doubles", "Open doubles" or "Mixed doubles". */
+export function categoryType(c: Pick<Category, "kind" | "gender">): string {
+  if (c.kind === "mixed") return KIND_LABEL.mixed;
+  return c.gender === "male" ? "Men's doubles" : c.gender === "female" ? "Women's doubles" : "Open doubles";
+}
 
 export type HomeEntry = {
   teamId: string;

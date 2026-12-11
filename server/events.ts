@@ -9,6 +9,8 @@ import { featuredLive, liveView } from "./live/service.js";
 import { HttpError, parse } from "./http.js";
 import { normalizePhone } from "./phone.js";
 
+export type Gender = "male" | "female";
+
 /** Teams holding a place toward the event's cap. */
 export const ACTIVE_TEAM = "status in ('pending_payment', 'confirmed')";
 
@@ -74,13 +76,13 @@ export async function getEvent(db: PoolClient | ReturnType<typeof getPool>, wher
 }
 
 export async function categoriesOf(db: PoolClient | ReturnType<typeof getPool>, eventId: string) {
-  const { rows } = await db.query<{ id: string; kind: RatingKind; name: string; max_grade: Grade | null; entries: number }>(
-    `select c.id, c.kind, c.name, c.max_grade,
+  const { rows } = await db.query<{ id: string; kind: RatingKind; name: string; max_grade: Grade | null; gender: Gender | null; entries: number }>(
+    `select c.id, c.kind, c.name, c.max_grade, c.gender,
             (select count(*)::int from teams t where t.category_id = c.id and t.${ACTIVE_TEAM}) as entries
        from categories c where c.event_id = $1 order by c.kind, c.max_grade nulls first, c.name`,
     [eventId],
   );
-  return rows.map((c) => ({ id: c.id, kind: c.kind, name: c.name, maxGrade: c.max_grade, entries: c.entries }));
+  return rows.map((c) => ({ id: c.id, kind: c.kind, name: c.name, maxGrade: c.max_grade, gender: c.gender, entries: c.entries }));
 }
 
 type TeamRow = {
@@ -193,8 +195,8 @@ eventsRouter.post("/:slug/register", requireAuth, async (req, res) => {
     if (e.status !== "open") throw new HttpError(409, "Entries for this event are closed.", "closed");
 
     const cat = (
-      await c.query<{ id: string; kind: RatingKind; name: string; max_grade: Grade | null }>(
-        "select id, kind, name, max_grade from categories where id = $1 and event_id = $2",
+      await c.query<{ id: string; kind: RatingKind; name: string; max_grade: Grade | null; gender: Gender | null }>(
+        "select id, kind, name, max_grade, gender from categories where id = $1 and event_id = $2",
         [body.categoryId, e.id],
       )
     ).rows[0];
@@ -215,6 +217,17 @@ eventsRouter.post("/:slug/register", requireAuth, async (req, res) => {
     }
     if (cat.kind === "mixed" && me.gender === partner.gender) {
       throw new HttpError(409, "Mixed doubles needs one man and one woman.", "mixed_pair");
+    }
+    if (cat.gender) {
+      const out = [me, partner].find((p) => p.gender !== cat.gender);
+      if (out) {
+        const who = out.id === me.id ? "You" : (partner.name ?? "Your partner");
+        throw new HttpError(
+          409,
+          `${cat.name} is a ${cat.gender === "male" ? "men's" : "women's"} doubles category, so ${who} can't enter it.`,
+          "category_gender",
+        );
+      }
     }
     if (cat.kind === "doubles" && me.gender !== partner.gender) {
       throw new HttpError(409, "Doubles pairs are two men or two women. Enter a mixed category for a man and a woman.", "doubles_pair");

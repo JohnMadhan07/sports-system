@@ -110,6 +110,20 @@ test("events, categories and pair registration", { skip: !url && "TEST_DATABASE_
   assert.equal(adminView.body.teams[0].players[0].phone, "+919100000001");
   assert.equal(pa.isAdmin, false);
 
+  // Men's / women's doubles categories.
+  assert.equal((await admin.call(`/admin/events/${id}/categories`, { body: { kind: "mixed", name: "Mixed W", gender: "female" } })).body.code, "mixed_gender");
+  const womens = (await admin.call(`/admin/events/${id}/categories`, { body: { kind: "doubles", name: "Women's doubles", gender: "female" } })).body.id;
+  assert.equal((await admin.call(`/admin/categories/${mixed}`, { method: "PATCH", body: { gender: "male" } })).body.code, "mixed_gender");
+  const wrong = await reg(c!, womens, "9100000001");
+  assert.equal(wrong.body.code, "category_gender");
+  assert.match(wrong.body.error, /women's doubles category, so Arun can't enter it/);
+  assert.equal((await reg(c!, womens, "9100000005")).status, 201, "Chitra + Esha");
+  const pub = (await e!.call("/events/season-opener")).body.categories.find((x: any) => x.id === womens);
+  assert.equal(pub.gender, "female");
+  assert.equal((await admin.call(`/admin/categories/${womens}`, { method: "PATCH", body: { gender: "male" } })).body.code, "teams_dont_fit");
+  assert.equal((await admin.call(`/admin/categories/${open}`, { method: "PATCH", body: { gender: "male" } })).status, 200, "Arun + Bala are men");
+  assert.equal((await admin.call(`/admin/categories/${open}`, { method: "PATCH", body: { gender: null } })).status, 200);
+
   // Closed events refuse entries.
   await admin.call(`/admin/events/${id}`, { method: "PATCH", body: { status: "closed" } });
   assert.equal((await reg(c!, mixed, "9100000004")).body.code, "closed");

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
-import { api, ApiError, formatDate, KIND_LABEL, type Category, type EventDetail, type Team } from "../api.ts";
+import { api, ApiError, categoryType, formatDate, type Category, type EventDetail, type Team } from "../api.ts";
 import { useSession } from "../session.tsx";
 import { CategoryDraw, teamNames, type DrawCategory } from "../Draw.tsx";
 import { useApi } from "../useApi.ts";
@@ -98,7 +98,7 @@ function RegisterForm({ event, onDone }: { event: EventDetail; onDone: () => voi
               <span className="flex-1">
                 <span className="font-semibold">{c.name}</span>
                 <span className="ml-2 font-mono text-xs text-ink-label">
-                  {KIND_LABEL[c.kind]} · {gradeLimit(c)}
+                  {categoryType(c)} · {gradeLimit(c)}
                 </span>
               </span>
             </label>
@@ -253,7 +253,7 @@ export default function EventPage() {
               <div className="flex flex-wrap items-baseline gap-3">
                 <h3 className="m-0 text-lg font-semibold">{c.name}</h3>
                 <span className="font-mono text-xs text-ink-label">
-                  {KIND_LABEL[c.kind]} · {gradeLimit(c)} · {teams.length} {teams.length === 1 ? "team" : "teams"}
+                  {categoryType(c)} · {gradeLimit(c)} · {teams.length} {teams.length === 1 ? "team" : "teams"}
                 </span>
               </div>
               {teams.length ? (

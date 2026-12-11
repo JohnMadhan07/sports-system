@@ -1,12 +1,14 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Navigate, useNavigate, useParams } from "react-router";
 import { slugify, type Grade, type RatingKind } from "../../../shared/rating.ts";
-import { api, ApiError, formatDate, KIND_LABEL, type AdminEventDetail, type EventSummary } from "../api.ts";
+import { api, ApiError, categoryType, formatDate, type AdminEventDetail, type EventSummary } from "../api.ts";
 import { useSession } from "../session.tsx";
 import { CategoryDraw, teamNames, type DrawCategory } from "../Draw.tsx";
 import { AdminCourts } from "./AdminCourts.tsx";
 import { useApi } from "../useApi.ts";
 import { ErrorText, Pill, Shell, btnPrimary, btnSecondary, input, label } from "../ui.tsx";
+
+const GENDER_OPTIONS = [["", "Open (men or women)"], ["male", "Men only"], ["female", "Women only"]] as const;
 
 const STATUS_LABEL: Record<EventSummary["status"], string> = {
   draft: "Draft",
@@ -200,7 +202,12 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
     courts: String(event.courts),
     startTime: event.startTime ?? "",
   });
-  const [cat, setCat] = useState<{ kind: "doubles" | "mixed"; name: string; maxGrade: Grade | "" }>({ kind: "doubles", name: "", maxGrade: "" });
+  const [cat, setCat] = useState<{ kind: "doubles" | "mixed"; name: string; maxGrade: Grade | ""; gender: "male" | "female" | "" }>({
+    kind: "doubles",
+    name: "",
+    maxGrade: "",
+    gender: "",
+  });
   const details = useAction();
   const status = useAction();
   const cats = useAction();
@@ -223,9 +230,13 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
   const addCategory = (e: FormEvent) => {
     e.preventDefault();
     void cats
-      .run(() => api(`/admin/events/${event.id}/categories`, { body: { ...cat, maxGrade: cat.maxGrade || null } }))
+      .run(() => api(`/admin/events/${event.id}/categories`, { body: { ...cat, maxGrade: cat.maxGrade || null, gender: cat.kind === "doubles" ? cat.gender || null : null } }))
       .then((ok) => ok && (setCat({ ...cat, name: "" }), reload()));
   };
+  const setCategoryGender = (cid: string, gender: string) =>
+    void cats
+      .run(() => api(`/admin/categories/${cid}`, { method: "PATCH", body: { gender: gender || null } }))
+      .then((ok) => ok && reload());
   const removeCategory = (cid: string) =>
     void cats.run(() => api(`/admin/categories/${cid}`, { method: "DELETE" })).then((ok) => ok && reload());
 
@@ -266,8 +277,19 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
             <li key={c.id} className="flex flex-wrap items-center gap-4 border-b border-line px-2 py-3">
               <span className="flex-[1_1_200px] font-semibold">{c.name}</span>
               <span className="font-mono text-xs text-ink-label">
-                {KIND_LABEL[c.kind]} · {c.maxGrade ? `max grade ${c.maxGrade}` : "open"} · {c.entries} teams
+                {categoryType(c)} · {c.maxGrade ? `max grade ${c.maxGrade}` : "any grade"} · {c.entries} teams
               </span>
+              {c.kind === "doubles" && (
+                <select
+                  aria-label={`Who can enter ${c.name}`}
+                  className="border border-line bg-transparent px-2 py-1 font-mono text-xs text-ink"
+                  value={c.gender ?? ""}
+                  disabled={cats.busy}
+                  onChange={(e) => setCategoryGender(c.id, e.target.value)}
+                >
+                  {GENDER_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+              )}
               {c.entries === 0 && (
                 <button type="button" className="cursor-pointer border-0 bg-transparent font-mono text-xs uppercase text-ink-label hover:text-ink" onClick={() => removeCategory(c.id)}>
                   Remove
@@ -288,6 +310,14 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
               <option value="mixed">Mixed doubles</option>
             </select>
           </div>
+          {cat.kind === "doubles" && (
+            <div>
+              <label htmlFor="cat-gender" className={label}>Who can enter</label>
+              <select id="cat-gender" className={`${input} mt-2`} value={cat.gender} onChange={(e) => setCat({ ...cat, gender: e.target.value as "male" | "female" | "" })}>
+                {GENDER_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </div>
+          )}
           <div>
             <label htmlFor="cat-grade" className={label}>Highest grade allowed</label>
             <select id="cat-grade" className={`${input} mt-2`} value={cat.maxGrade} onChange={(e) => setCat({ ...cat, maxGrade: e.target.value as Grade | "" })}>
