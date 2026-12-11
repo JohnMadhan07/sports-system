@@ -5,7 +5,7 @@ import { getPool } from "./db.js";
 import { drawGroups, drawKnockouts, recordResult, resultSchema } from "./draw/service.js";
 import { categoriesOf, eventJson, getEvent, teamsOf, withTx } from "./events.js";
 import { HttpError, parse } from "./http.js";
-import { liveScoreSchema, setLiveScore, startMatch, startSchema, stopMatch } from "./live/service.js";
+import { liveScoreSchema, liveView, setLiveScore, startMatch, startSchema, stopMatch } from "./live/service.js";
 import { PROVISIONAL_EVENTS, gradeOf, slugify, type RatingKind } from "../shared/rating.js";
 import { rebuildRatings, setEventRated } from "./rating/rebuild.js";
 
@@ -270,6 +270,12 @@ adminRouter.post("/matches/:id/result", async (req, res) => {
 });
 
 // ---- Event day: courts ---------------------------------------------------------
+
+/** Live board for the Courts panel: never cached, drafts included. */
+adminRouter.get("/live/:slug", async (req, res) => {
+  res.set("cache-control", "no-store");
+  res.json(await liveView(getPool(), req.params.slug, true));
+});
 
 /** Put a match on a court; it shows as live on the public page. */
 adminRouter.post("/matches/:id/start", async (req, res) => {

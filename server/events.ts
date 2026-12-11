@@ -124,6 +124,9 @@ export async function teamsOf(db: PoolClient | ReturnType<typeof getPool>, event
 
 export const eventsRouter = Router();
 
+/** Browsers always ask again; the CDN answers for 5 s, then serves the old copy while refreshing. */
+const SHARED_CACHE = "public, max-age=0, s-maxage=5, stale-while-revalidate=10";
+
 eventsRouter.get("/", async (_req, res) => {
   const { rows } = await getPool().query<EventRow>(
     `select ${EVENT_COLS} from events e where e.status <> 'draft' order by e.starts_on nulls last, e.created_at`,
@@ -135,7 +138,7 @@ eventsRouter.get("/", async (_req, res) => {
 
 /** The landing page's live score: one match on court right now, if any event is running. */
 eventsRouter.get("/live/featured", async (_req, res) => {
-  res.set("cache-control", "no-store");
+  res.set("cache-control", SHARED_CACHE);
   res.json(await featuredLive(getPool()));
 });
 
@@ -158,10 +161,15 @@ eventsRouter.get("/:slug/draw", async (req, res) => {
   res.json(await drawView(getPool(), e.id));
 });
 
-/** Public live board: courts (now and next), group tables and time-ordered fixtures with estimates. */
+/**
+ * Public live board: courts (now and next), group tables and time-ordered fixtures with estimates.
+ * Shared by every viewer through Vercel's CDN for a few seconds, so database work stays flat however
+ * many phones poll. The same for everyone (drafts never show here); organisers use /admin/live/:slug.
+ */
 eventsRouter.get("/:slug/live", async (req, res) => {
-  res.set("cache-control", "no-store");
-  res.json(await liveView(getPool(), req.params.slug, !!req.player?.is_admin));
+  const view = await liveView(getPool(), req.params.slug, false);
+  res.set("cache-control", SHARED_CACHE);
+  res.json(view);
 });
 
 const registerSchema = z.object({ categoryId: z.uuid(), partnerPhone: z.string().max(20) });

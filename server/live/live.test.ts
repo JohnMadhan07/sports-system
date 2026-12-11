@@ -28,6 +28,8 @@ test("live board: courts, live scores, finishing and estimates", { skip: !url &&
   }
 
   const pub = client();
+  assert.equal((await pub.call(`/admin/live/${ev.slug}`)).status, 401, "organiser board is private");
+  assert.equal((await admin.call(`/admin/live/${ev.slug}`)).body.event.slug, ev.slug);
   let live = (await pub.call(`/events/${ev.slug}/live`)).body;
   assert.equal(live.courts.length, 2);
   assert.ok(live.courts.every((c: any) => !c.live && !c.next.length), "nothing before the draw");

@@ -131,7 +131,7 @@ function StartControl({ court, ready, suggested, teams, onChange }: {
 }
 
 export function AdminCourts({ slug }: { slug: string }) {
-  const { data, reload } = useLive(slug, { quiet: true });
+  const { data, reload } = useLive(slug, { quiet: true, admin: true });
   if (!data) return <p className="mt-3 text-sm text-ink-label">Loading courts…</p>;
   const all = data.categories.flatMap((c) => c.matches);
   const ready = timeline(all.filter((m) => m.status === "upcoming" && m.team1Id && m.team2Id));

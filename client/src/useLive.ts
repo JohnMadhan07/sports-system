@@ -8,8 +8,9 @@ const POLL_MS = 10_000;
  * refreshes quietly every 10 seconds while the tab is visible, and right away when the
  * tab comes back. `reload` refreshes now (after an organiser action).
  */
-export function useLive(slug: string | undefined, opts: { quiet?: boolean } = {}) {
+export function useLive(slug: string | undefined, opts: { quiet?: boolean; admin?: boolean } = {}) {
   const quiet = !!opts.quiet;
+  const path = opts.admin ? `/admin/live/${slug}` : `/events/${slug}/live`;
   const [data, setData] = useState<LiveData | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
@@ -20,7 +21,7 @@ export function useLive(slug: string | undefined, opts: { quiet?: boolean } = {}
     if (!slug) return;
     const mine = ++seq.current;
     try {
-      const d = await api<LiveData>(`/events/${slug}/live`, loaded.current || quiet ? { quiet: true } : { page: true });
+      const d = await api<LiveData>(path, loaded.current || quiet ? { quiet: true } : { page: true });
       if (mine !== seq.current) return;
       setData(d);
       setError(null);
@@ -31,7 +32,7 @@ export function useLive(slug: string | undefined, opts: { quiet?: boolean } = {}
     } finally {
       loaded.current = true;
     }
-  }, [slug, quiet]);
+  }, [slug, quiet, path]);
 
   useEffect(() => {
     loaded.current = false;
