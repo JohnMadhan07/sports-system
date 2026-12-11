@@ -132,7 +132,8 @@ function StartControl({ court, ready, suggested, teams, onChange }: {
   );
 }
 
-export function AdminCourts({ slug }: { slug: string }) {
+/** onResult: a match finished here, so the page's group tables and draw must refresh too. */
+export function AdminCourts({ slug, onResult }: { slug: string; onResult?: () => void }) {
   const { data, reload } = useLive(slug, { quiet: true, admin: true });
   if (!data) return <p className="mt-3 text-sm text-ink-label">Loading courts…</p>;
   const all = data.categories.flatMap((c) => c.matches);
@@ -147,7 +148,7 @@ export function AdminCourts({ slug }: { slug: string }) {
             <span className={c.live ? "text-volt" : "text-ink-label"}>{c.live ? "● Live" : "Free"}</span>
           </div>
           {c.live ? (
-            <LiveControl key={c.live.id} m={c.live} teams={data.teams} onChange={reload} />
+            <LiveControl key={c.live.id} m={c.live} teams={data.teams} onChange={() => (reload(), onResult?.())} />
           ) : (
             <StartControl court={c.court} ready={ready} suggested={c.next[0]} teams={data.teams} onChange={reload} />
           )}

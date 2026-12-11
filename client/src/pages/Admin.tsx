@@ -454,7 +454,7 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
             Start a match when it goes on court: it shows as live on the <Link to={`/t/${event.slug}`} className="text-ink-soft">live page</Link>.
             ★ marks the suggested next match. Finishing saves the result. For a walkover or retirement, use Enter score below.
           </p>
-          <AdminCourts slug={event.slug} />
+          <AdminCourts slug={event.slug} onResult={reload} />
         </section>
       )}
 
