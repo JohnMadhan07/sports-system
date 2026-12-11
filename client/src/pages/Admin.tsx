@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Link, NavLink, Navigate, useNavigate, useParams } from "react-router";
+import { Link, NavLink, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { slugify, type Grade, type RatingKind } from "../../../shared/rating.ts";
 import { api, ApiError, categoryType, formatDate, type AdminEventDetail, type EventSummary } from "../api.ts";
 import { DEUCE_CAP, POINT_OPTIONS, type GameFormat, type ScoringFormat } from "../../../shared/scoring.ts";
@@ -224,6 +224,35 @@ function AdminEventInner() {
   return <AdminEventView key={event.id} event={event} draw={draw} reload={() => (reload(), reloadDraw())} />;
 }
 
+type TabId = "setup" | "entries" | "draw" | "courts";
+
+const DRAW_STATUSES = ["closed", "in_progress", "completed", "rated"];
+
+/** Organiser event page sections. Draw needs entries closed; Courts only while the event runs. */
+function eventTabs(event: AdminEventDetail): { id: TabId; label: string; count?: number }[] {
+  const tabs: { id: TabId; label: string; count?: number }[] = [
+    { id: "setup", label: "Setup" },
+    { id: "entries", label: "Entries", count: event.entries },
+  ];
+  if (DRAW_STATUSES.includes(event.status)) tabs.push({ id: "draw", label: "Draw" });
+  if (event.status === "in_progress") tabs.push({ id: "courts", label: "Courts" });
+  return tabs;
+}
+
+/** Where the organiser most likely wants to be at this stage of the event. */
+function defaultTab(event: AdminEventDetail): TabId {
+  if (event.status === "in_progress") return "courts";
+  if (DRAW_STATUSES.includes(event.status)) return "draw";
+  if (event.status === "open") return "entries";
+  return "setup";
+}
+
+function tabClass(on: boolean) {
+  return `min-h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-4 font-mono text-xs uppercase ${
+    on ? "border-volt bg-volt text-on-volt" : "border-line-strong bg-transparent text-ink-soft hover:border-ink-faint"
+  }`;
+}
+
 function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw: DrawCategory[] | null; reload: () => void }) {
   const [form, setForm] = useState<EventForm>({
     slug: event.slug,
@@ -242,6 +271,11 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
     maxGrade: "",
     gender: "",
   });
+  const [params, setParams] = useSearchParams();
+  const tabs = eventTabs(event);
+  const asked = params.get("tab");
+  const tab: TabId = tabs.some((t) => t.id === asked) ? (asked as TabId) : defaultTab(event);
+  const setTab = (id: TabId) => setParams(id === defaultTab(event) ? {} : { tab: id }, { replace: true });
   const details = useAction();
   const status = useAction();
   const cats = useAction();
@@ -304,6 +338,27 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
       </div>
       <ErrorText>{status.error}</ErrorText>
 
+      <nav className="sticky top-0 z-10 -mx-1 mt-8 flex gap-2 overflow-x-auto border-b border-line bg-bg px-1 py-3" role="tablist" aria-label="Event sections">
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} className={tabClass(t.id === tab)} onClick={() => setTab(t.id)}>
+            {t.label}
+            {t.count != null && <span className="ml-2 opacity-70">{t.count}</span>}
+          </button>
+        ))}
+      </nav>
+
+      {tab === "setup" && (
+        <>
+      <section className="mt-8">
+        <h2 className="m-0 font-display text-2xl font-normal">Details</h2>
+        <form onSubmit={save} className="mt-5">
+          <EventFields form={form} set={setForm} editing />
+          <ErrorText>{details.error}</ErrorText>
+          <button type="submit" className={`${btnSecondary} mt-6`} disabled={details.busy}>
+            {details.busy ? "Saving…" : "Save details"}
+          </button>
+        </form>
+      </section>
       <section className="mt-12">
         <h2 className="m-0 font-display text-2xl font-normal">Categories</h2>
         <ul className="m-0 mt-3 list-none border-t border-line p-0">
@@ -371,8 +426,12 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
         </div>
         <ErrorText>{cats.error}</ErrorText>
       </section>
+        </>
+      )}
 
-      <section className="mt-12">
+      {tab === "entries" && (
+        <>
+      <section className="mt-8">
         <h2 className="m-0 font-display text-2xl font-normal">Entries</h2>
         {event.teams.length === 0 && <p className="mt-3 text-ink-label">No entries yet.</p>}
         {event.categories.map((c) => {
@@ -446,20 +505,11 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
       <p className="mt-3 text-sm text-ink-label">
         Only confirmed teams go into the draw. Seeds you set come first; everyone else is seeded by team rating.
       </p>
-
-      {event.status === "in_progress" && (
-        <section className="mt-12">
-          <h2 className="m-0 font-display text-2xl font-normal">Courts</h2>
-          <p className="mt-2 text-sm text-ink-label">
-            Start a match when it goes on court: it shows as live on the <Link to={`/t/${event.slug}`} className="text-ink-soft">live page</Link>.
-            ★ marks the suggested next match. Finishing saves the result. For a walkover or retirement, use Enter score below.
-          </p>
-          <AdminCourts slug={event.slug} onResult={reload} />
-        </section>
+        </>
       )}
 
-      {["closed", "in_progress", "completed", "rated"].includes(event.status) && (
-        <section className="mt-12">
+      {tab === "draw" && (
+        <section className="mt-8">
           <h2 className="m-0 font-display text-2xl font-normal">Draw and results</h2>
           <ErrorText>{drawAct.error}</ErrorText>
           {event.categories.map((c) => {
@@ -495,16 +545,21 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
         </section>
       )}
 
-      <section className="mt-12">
-        <h2 className="m-0 font-display text-2xl font-normal">Details</h2>
-        <form onSubmit={save} className="mt-5">
-          <EventFields form={form} set={setForm} editing />
-          <ErrorText>{details.error}</ErrorText>
-          <button type="submit" className={`${btnSecondary} mt-6`} disabled={details.busy}>
-            {details.busy ? "Saving…" : "Save details"}
-          </button>
-        </form>
-      </section>
+      {tab === "courts" && (
+        <section className="mt-8">
+          <h2 className="m-0 font-display text-2xl font-normal">Courts</h2>
+          <p className="mt-2 text-sm text-ink-label">
+            Start a match when it goes on court: it shows as live on the <Link to={`/t/${event.slug}`} className="text-ink-soft">live page</Link>.
+            ★ marks the suggested next match. Finishing saves the result. For a walkover or retirement, use Enter score on the Draw tab.
+          </p>
+          <AdminCourts slug={event.slug} onResult={reload} />
+        </section>
+      )}
+
+
+
+
+
     </Shell>
   );
 }
