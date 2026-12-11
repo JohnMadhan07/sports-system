@@ -206,9 +206,9 @@ function Landing({ unfinished }: { unfinished?: boolean }) {
           {BRAND}
         </a>
         <div className="flex flex-wrap items-center gap-[26px] font-mono text-[13px] uppercase">
-          <Link to="/events" className="text-ink-label no-underline hover:text-ink">Events</Link>
-          <Link to="/leaderboard" className="text-ink-label no-underline hover:text-ink">Leaderboard</Link>
-          <a href="#grades" className="hidden text-ink-label no-underline hover:text-ink sm:inline">Grades</a>
+          <Link to="/events" className="text-ink-soft no-underline hover:text-ink">Events</Link>
+          <Link to="/leaderboard" className="text-ink-soft no-underline hover:text-ink">Leaderboard</Link>
+          <a href="#grades" className="hidden text-ink-soft no-underline hover:text-ink sm:inline">Grades</a>
           <AccountLink />
           <a href="#events" className="rounded bg-volt px-[18px] py-[11px] font-medium text-on-volt no-underline shadow-glow-sm hover:bg-volt-hover">
             Play season one

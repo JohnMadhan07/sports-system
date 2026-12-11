@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, NavLink } from "react-router";
 import { BRAND } from "./brand.ts";
 import { Logo } from "./Logo.tsx";
 import { useSession } from "./session.tsx";
@@ -12,22 +12,26 @@ export const input =
   "min-h-12 w-full min-w-0 max-w-full appearance-none [&::-webkit-date-and-time-value]:text-left rounded border border-line-strong bg-surface px-4 py-3 text-base text-ink placeholder:text-ink-faint focus:border-volt focus:outline-none";
 export const label = "font-mono text-xs uppercase text-ink-label";
 
+/** Site nav link: readable at a glance, volt with an underline on the current section. */
+export const navLink = ({ isActive }: { isActive: boolean }) =>
+  `border-b-2 pb-1 no-underline ${isActive ? "border-volt text-volt" : "border-transparent text-ink-soft hover:text-ink"}`;
+
 export function AccountLink() {
   const { me, loading } = useSession();
   if (loading) return null;
   return me ? (
     <span className="flex gap-[26px]">
       {me.isAdmin && (
-        <Link to="/admin" className="text-ink-label no-underline hover:text-ink">
+        <NavLink to="/admin" className={navLink}>
           Organiser
-        </Link>
+        </NavLink>
       )}
-      <Link to="/me" className="text-ink-label no-underline hover:text-ink">
+      <NavLink to="/me" className={navLink}>
         {me.name ?? "My profile"}
-      </Link>
+      </NavLink>
     </span>
   ) : (
-    <Link to="/login" className="text-ink-label no-underline hover:text-ink">
+    <Link to="/login" className="text-ink-soft no-underline hover:text-ink">
       Sign in
     </Link>
   );
@@ -41,9 +45,9 @@ export function Shell({ children, narrow }: { children: ReactNode; narrow?: bool
           <Logo size={34} />
           {BRAND}
         </Link>
-        <div className="flex flex-wrap items-center gap-[26px] font-mono text-[13px] uppercase">
-          <Link to="/events" className="text-ink-label no-underline hover:text-ink">Events</Link>
-          <Link to="/leaderboard" className="text-ink-label no-underline hover:text-ink">Leaderboard</Link>
+        <div className="flex flex-wrap items-center gap-x-[26px] gap-y-3 font-mono text-[13px] font-medium uppercase tracking-wide">
+          <NavLink to="/events" className={navLink}>Events</NavLink>
+          <NavLink to="/leaderboard" className={navLink}>Leaderboard</NavLink>
           <AccountLink />
         </div>
       </nav>

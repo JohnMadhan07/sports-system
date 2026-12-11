@@ -247,12 +247,6 @@ function defaultTab(event: AdminEventDetail): TabId {
   return "setup";
 }
 
-function tabClass(on: boolean) {
-  return `min-h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-4 font-mono text-xs uppercase ${
-    on ? "border-volt bg-volt text-on-volt" : "border-line-strong bg-transparent text-ink-soft hover:border-ink-faint"
-  }`;
-}
-
 function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw: DrawCategory[] | null; reload: () => void }) {
   const [form, setForm] = useState<EventForm>({
     slug: event.slug,
@@ -338,11 +332,20 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
       </div>
       <ErrorText>{status.error}</ErrorText>
 
-      <nav className="sticky top-0 z-10 -mx-1 mt-8 flex gap-2 overflow-x-auto border-b border-line bg-bg px-1 py-3" role="tablist" aria-label="Event sections">
+      <nav className="sticky top-0 z-10 mt-8 flex gap-6 overflow-x-auto border-b border-line bg-bg pt-3 font-mono text-[13px] uppercase" role="tablist" aria-label="Event sections">
         {tabs.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} className={tabClass(t.id === tab)} onClick={() => setTab(t.id)}>
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={t.id === tab}
+            className={`shrink-0 cursor-pointer whitespace-nowrap border-0 border-b-2 bg-transparent px-0 pb-2 font-mono text-[13px] uppercase ${
+              t.id === tab ? "border-volt text-ink" : "border-transparent text-ink-label hover:text-ink"
+            }`}
+            onClick={() => setTab(t.id)}
+          >
             {t.label}
-            {t.count != null && <span className="ml-2 opacity-70">{t.count}</span>}
+            {t.count != null && <span className="ml-1.5 opacity-60">{t.count}</span>}
           </button>
         ))}
       </nav>
