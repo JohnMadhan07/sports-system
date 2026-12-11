@@ -12,12 +12,15 @@ export const input =
   "min-h-12 w-full min-w-0 max-w-full appearance-none [&::-webkit-date-and-time-value]:text-left rounded border border-line-strong bg-surface px-4 py-3 text-base text-ink placeholder:text-ink-faint focus:border-volt focus:outline-none";
 export const label = "font-mono text-xs uppercase text-ink-label";
 
-/** Site nav: each link is a bordered chip so it reads as a menu at a glance; the current one is volt. */
-const chip = "inline-flex min-h-9 items-center rounded-full border px-3 no-underline sm:px-3.5";
-export const navChip = `${chip} border-line-strong text-ink hover:border-ink-faint`;
+/**
+ * Site nav: plain text links, bright enough to read as a menu at a glance. Every link carries the
+ * same 2px bottom border (transparent unless current) so they all sit on one baseline.
+ */
+const linkBase = "border-b-2 pb-1 no-underline transition-colors";
+export const navChip = `${linkBase} border-transparent text-ink hover:text-volt`;
 export const navLink = ({ isActive }: { isActive: boolean }) =>
-  `${chip} ${isActive ? "border-volt text-volt" : "border-line-strong text-ink hover:border-ink-faint"}`;
-export const navCta = `${chip} border-volt bg-volt font-semibold text-on-volt hover:bg-volt-hover`;
+  `${linkBase} ${isActive ? "border-volt text-volt" : "border-transparent text-ink hover:text-volt"}`;
+export const navCta = `${linkBase} border-transparent text-volt hover:border-volt`;
 
 /** cta: Sign in as a filled button (off where the page has its own main button). */
 export function AccountLink({ cta = true }: { cta?: boolean }) {
@@ -49,7 +52,7 @@ export function Shell({ children, narrow }: { children: ReactNode; narrow?: bool
           <Logo size={34} />
           {BRAND}
         </Link>
-        <div className="-mx-6 flex max-w-[calc(100%+3rem)] items-center gap-1.5 overflow-x-auto px-6 font-mono text-[11px] font-medium uppercase tracking-wide [scrollbar-width:none] sm:mx-0 sm:max-w-none sm:gap-2 sm:px-0 sm:text-[13px] [&>*]:shrink-0">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 font-mono text-[13px] font-medium uppercase tracking-wide [&>*]:shrink-0">
           <NavLink to="/events" className={navLink}>Events</NavLink>
           <NavLink to="/leaderboard" className={navLink}>Leaderboard</NavLink>
           <AccountLink />
