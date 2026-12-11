@@ -24,6 +24,7 @@ const EventsPage = lazy(() =>
 const LeaderboardPage = lazy(() =>
   import("./pages/Lists.tsx").then((m) => ({ default: m.LeaderboardPage })),
 );
+const LivePage = lazy(() => import("./pages/Live.tsx"));
 const Login = lazy(() => import("./pages/Login.tsx"));
 const Onboarding = lazy(() => import("./pages/Onboarding.tsx"));
 const MyProfile = lazy(() =>
@@ -47,6 +48,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/p/:id" element={<PublicProfile />} />
             <Route path="/events" element={<EventsPage />} />
             <Route path="/events/:slug" element={<EventPage />} />
+            <Route path="/t/:slug" element={<LivePage />} />
             <Route path="/leaderboard" element={<LeaderboardPage />} />
             <Route path="/admin" element={<AdminEvents />} />
             <Route path="/admin/players" element={<AdminPlayers />} />

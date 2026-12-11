@@ -101,6 +101,9 @@ export type EventSummary = {
   venue: string | null;
   feeRupees: number;
   teamCap: number;
+  courts: number;
+  /** First match time on the event day, "HH:MM" (venue time). */
+  startTime: string | null;
   status: "draft" | "open" | "closed" | "in_progress" | "completed" | "rated";
   entries: number;
   spotsLeft: number;
@@ -144,3 +147,57 @@ export type HomeData = {
   entries: HomeEntry[];
   ranks: Partial<Record<RatingKind, { rank: number; of: number }>>;
 };
+
+// ---- Live event day ------------------------------------------------------------
+
+export type GameScore = [number, number];
+
+export type LiveMatch = {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  stage: "group" | "main" | "plate";
+  groupLabel: string | null;
+  round: number;
+  position: number;
+  team1Id: string | null;
+  team2Id: string | null;
+  status: "done" | "live" | "upcoming";
+  court: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  liveGames: GameScore[] | null;
+  result: { games: GameScore[]; outcome: "completed" | "retired" | "walkover"; winner: 1 | 2; version: number } | null;
+  estimate: { at: string; court: string } | null;
+};
+
+export type StandingRow = {
+  teamId: string; played: number; won: number; lost: number; gamesFor: number; gamesAgainst: number; pointsFor: number; pointsAgainst: number;
+};
+
+export type LiveData = {
+  event: { id: string; slug: string; name: string; venue: string | null; startsOn: string | null; startTime: string | null; status: EventSummary["status"]; courts: number };
+  now: string;
+  matchMinutes: number;
+  timedMatches: number;
+  teams: Record<string, string>;
+  courts: { court: string; live: LiveMatch | null; next: LiveMatch[] }[];
+  categories: {
+    id: string;
+    name: string;
+    kind: RatingKind;
+    groups: { label: string; rows: StandingRow[] }[];
+    rounds: { main: number; plate: number };
+    matches: LiveMatch[];
+  }[];
+};
+
+export type FeaturedLive = {
+  event: { slug: string; name: string };
+  match: { id: string; court: string | null; category: string | null; groupLabel: string | null; team1: string; team2: string; games: GameScore[] } | null;
+} | null;
+
+/** "10:42 am" in venue time (Chennai). */
+export function venueTime(iso: string) {
+  return new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+}

@@ -180,6 +180,23 @@ export default function EventPage() {
         </span>
       </div>
 
+      {started && (
+        <Link
+          to={`/t/${event.slug}`}
+          className="mt-6 flex items-center justify-between gap-4 rounded-[12px] border border-[#4a4720] bg-surface px-5 py-4 text-ink no-underline shadow-glow-card hover:border-volt"
+        >
+          <span>
+            <span className="block font-mono text-xs uppercase text-volt">
+              {event.status === "in_progress" ? <><span className="live-dot" aria-hidden="true">●</span> Live page</> : "Results page"}
+            </span>
+            <span className="mt-1 block text-sm text-ink-soft">
+              {event.status === "in_progress" ? "Courts, live scores, and when each group plays next" : "Group tables and every match result"}
+            </span>
+          </span>
+          <span className="font-mono text-lg text-volt" aria-hidden="true">→</span>
+        </Link>
+      )}
+
       {event.myTeams.length > 0 && (
         <section className="mt-10">
           <h2 className="m-0 font-display text-2xl font-normal">Your entries</h2>

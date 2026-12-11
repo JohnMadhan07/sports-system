@@ -5,6 +5,7 @@ import { gradeAbove, gradeOf, type Grade, type RatingKind } from "../shared/rati
 import { requireAuth } from "./auth.js";
 import { getPool } from "./db.js";
 import { drawView } from "./draw/service.js";
+import { featuredLive, liveView } from "./live/service.js";
 import { HttpError, parse } from "./http.js";
 import { normalizePhone } from "./phone.js";
 
@@ -42,11 +43,11 @@ export async function peakRatings(db: PoolClient | ReturnType<typeof getPool>, p
 
 export type EventRow = {
   id: string; slug: string; name: string; description: string | null; starts_on: string | null; venue: string | null;
-  fee_paise: number; team_cap: number; status: string; entries: number;
+  fee_paise: number; team_cap: number; status: string; entries: number; courts: number; start_time: string | null;
 };
 
 const EVENT_COLS = `e.id, e.slug, e.name, e.description, to_char(e.starts_on, 'YYYY-MM-DD') as starts_on, e.venue, e.fee_paise,
-  e.team_cap, e.status, (select count(*)::int from teams t where t.event_id = e.id and t.${ACTIVE_TEAM}) as entries`;
+  e.team_cap, e.status, e.courts, to_char(e.start_time, 'HH24:MI') as start_time, (select count(*)::int from teams t where t.event_id = e.id and t.${ACTIVE_TEAM}) as entries`;
 
 export function eventJson(e: EventRow) {
   return {
@@ -58,6 +59,8 @@ export function eventJson(e: EventRow) {
     venue: e.venue,
     feeRupees: e.fee_paise / 100,
     teamCap: e.team_cap,
+    courts: e.courts,
+    startTime: e.start_time,
     status: e.status,
     entries: e.entries,
     spotsLeft: Math.max(0, e.team_cap - e.entries),
@@ -130,6 +133,12 @@ eventsRouter.get("/", async (_req, res) => {
   res.json(out);
 });
 
+/** The landing page's live score: one match on court right now, if any event is running. */
+eventsRouter.get("/live/featured", async (_req, res) => {
+  res.set("cache-control", "no-store");
+  res.json(await featuredLive(getPool()));
+});
+
 eventsRouter.get("/:slug", async (req, res) => {
   const e = await getEvent(getPool(), "e.slug", req.params.slug);
   if (!e || (e.status === "draft" && !req.player?.is_admin)) throw new HttpError(404, "Event not found", "not_found");
@@ -147,6 +156,12 @@ eventsRouter.get("/:slug/draw", async (req, res) => {
   const e = await getEvent(getPool(), "e.slug", req.params.slug);
   if (!e || (e.status === "draft" && !req.player?.is_admin)) throw new HttpError(404, "Event not found", "not_found");
   res.json(await drawView(getPool(), e.id));
+});
+
+/** Public live board: courts (now and next), group tables and time-ordered fixtures with estimates. */
+eventsRouter.get("/:slug/live", async (req, res) => {
+  res.set("cache-control", "no-store");
+  res.json(await liveView(getPool(), req.params.slug, !!req.player?.is_admin));
 });
 
 const registerSchema = z.object({ categoryId: z.uuid(), partnerPhone: z.string().max(20) });

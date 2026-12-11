@@ -5,6 +5,7 @@ import { getPool } from "./db.js";
 import { drawGroups, drawKnockouts, recordResult, resultSchema } from "./draw/service.js";
 import { categoriesOf, eventJson, getEvent, teamsOf, withTx } from "./events.js";
 import { HttpError, parse } from "./http.js";
+import { liveScoreSchema, setLiveScore, startMatch, startSchema, stopMatch } from "./live/service.js";
 import { PROVISIONAL_EVENTS, gradeOf, slugify, type RatingKind } from "../shared/rating.js";
 import { rebuildRatings, setEventRated } from "./rating/rebuild.js";
 
@@ -85,6 +86,11 @@ const eventFields = {
   venue: z.string().trim().max(200).nullable(),
   feeRupees: z.number().int().min(0).max(100_000),
   teamCap: z.number().int().min(2).max(128),
+  courts: z.number().int().min(1).max(30),
+  startTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "use a time like 08:30")
+    .nullable(),
 };
 const createEventSchema = z.object({
   ...eventFields,
@@ -94,6 +100,8 @@ const createEventSchema = z.object({
   venue: eventFields.venue.optional(),
   feeRupees: eventFields.feeRupees.default(0),
   teamCap: eventFields.teamCap.default(24),
+  courts: eventFields.courts.default(4),
+  startTime: eventFields.startTime.optional(),
 });
 const updateEventSchema = z.object(eventFields).partial().extend({ status: z.enum(EVENT_STATUSES).optional() });
 
@@ -122,9 +130,9 @@ adminRouter.post("/events", async (req, res) => {
   for (let n = 2; taken.has(slug); n++) slug = `${base.slice(0, 56)}-${n}`;
   const { rows } = await getPool()
     .query<{ id: string }>(
-      `insert into events (slug, name, description, starts_on, venue, fee_paise, team_cap)
-       values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-      [slug, b.name, b.description ?? null, b.startsOn ?? null, b.venue ?? null, b.feeRupees * 100, b.teamCap],
+      `insert into events (slug, name, description, starts_on, venue, fee_paise, team_cap, courts, start_time)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id`,
+      [slug, b.name, b.description ?? null, b.startsOn ?? null, b.venue ?? null, b.feeRupees * 100, b.teamCap, b.courts, b.startTime ?? null],
     )
     .catch((err) => {
       if (err.code === "23505") throw new HttpError(409, "That link name is taken.", "slug_taken");
@@ -171,6 +179,8 @@ adminRouter.patch("/events/:id", async (req, res) => {
     if (b.venue !== undefined) cols.push(["venue", b.venue]);
     if (b.feeRupees !== undefined) cols.push(["fee_paise", b.feeRupees * 100]);
     if (b.teamCap !== undefined) cols.push(["team_cap", b.teamCap]);
+    if (b.courts !== undefined) cols.push(["courts", b.courts]);
+    if (b.startTime !== undefined) cols.push(["start_time", b.startTime]);
     if (b.status !== undefined) cols.push(["status", b.status]);
     if (!cols.length) return;
     await c
@@ -257,4 +267,26 @@ adminRouter.post("/matches/:id/result", async (req, res) => {
   const id = parse(z.uuid(), req.params.id);
   const b = parse(resultSchema, req.body);
   res.json(await withTx((c) => recordResult(c, id, b, req.player!.id)));
+});
+
+// ---- Event day: courts ---------------------------------------------------------
+
+/** Put a match on a court; it shows as live on the public page. */
+adminRouter.post("/matches/:id/start", async (req, res) => {
+  const id = parse(z.uuid(), req.params.id);
+  const b = parse(startSchema, req.body);
+  res.json(await withTx((c) => startMatch(c, id, b.court)));
+});
+
+/** Running score while the match is on court. The result endpoint ends it. */
+adminRouter.post("/matches/:id/live", async (req, res) => {
+  const id = parse(z.uuid(), req.params.id);
+  const b = parse(liveScoreSchema, req.body);
+  res.json(await withTx((c) => setLiveScore(c, id, b.games)));
+});
+
+/** Take a match off court without a result (started by mistake). */
+adminRouter.post("/matches/:id/stop", async (req, res) => {
+  const id = parse(z.uuid(), req.params.id);
+  res.json(await withTx((c) => stopMatch(c, id)));
 });

@@ -4,6 +4,7 @@ import { slugify, type Grade, type RatingKind } from "../../../shared/rating.ts"
 import { api, ApiError, formatDate, KIND_LABEL, type AdminEventDetail, type EventSummary } from "../api.ts";
 import { useSession } from "../session.tsx";
 import { CategoryDraw, teamNames, type DrawCategory } from "../Draw.tsx";
+import { AdminCourts } from "./AdminCourts.tsx";
 import { useApi } from "../useApi.ts";
 import { ErrorText, Pill, Shell, btnPrimary, btnSecondary, input, label } from "../ui.tsx";
 
@@ -59,7 +60,10 @@ function useAction() {
   return { busy, error, run };
 }
 
-type EventForm = { slug: string; name: string; startsOn: string; venue: string; feeRupees: string; teamCap: string; description: string };
+type EventForm = {
+  slug: string; name: string; startsOn: string; venue: string; feeRupees: string; teamCap: string; description: string;
+  courts: string; startTime: string;
+};
 
 function EventFields({ form, set, editing }: { form: EventForm; set: (f: EventForm) => void; editing?: boolean }) {
   const field = (key: keyof EventForm, text: string, props: Record<string, unknown> = {}) => (
@@ -85,6 +89,8 @@ function EventFields({ form, set, editing }: { form: EventForm; set: (f: EventFo
       {field("venue", "Venue")}
       {field("feeRupees", "Fee per team (₹)", { type: "number", min: 0, required: true })}
       {field("teamCap", "Team cap (all categories)", { type: "number", min: 2, max: 128, required: true })}
+      {field("courts", "Courts", { type: "number", min: 1, max: 30, required: true })}
+      {field("startTime", "First match time", { type: "time" })}
       <div className="col-span-full">
         <label htmlFor="description" className={label}>Description and rules</label>
         <textarea id="description" rows={4} className={`${input} mt-2`} value={form.description} onChange={(e) => set({ ...form, description: e.target.value })} />
@@ -100,6 +106,8 @@ const toBody = (f: EventForm, editing = false) => ({
   venue: f.venue.trim() || null,
   feeRupees: Number(f.feeRupees),
   teamCap: Number(f.teamCap),
+  courts: Number(f.courts),
+  startTime: f.startTime || null,
   description: f.description.trim() || null,
 });
 
@@ -114,7 +122,7 @@ export function AdminEvents() {
 function AdminEventsInner() {
   const { data: events, reload } = useApi<EventSummary[]>("/admin/events");
   const navigate = useNavigate();
-  const [form, setForm] = useState<EventForm>({ slug: "", name: "", startsOn: "", venue: "", feeRupees: "0", teamCap: "24", description: "" });
+  const [form, setForm] = useState<EventForm>({ slug: "", name: "", startsOn: "", venue: "", feeRupees: "0", teamCap: "24", description: "", courts: "4", startTime: "" });
   const { busy, error, run } = useAction();
 
   const create = async (e: FormEvent) => {
@@ -189,6 +197,8 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
     feeRupees: String(event.feeRupees),
     teamCap: String(event.teamCap),
     description: event.description ?? "",
+    courts: String(event.courts),
+    startTime: event.startTime ?? "",
   });
   const [cat, setCat] = useState<{ kind: "doubles" | "mixed"; name: string; maxGrade: Grade | "" }>({ kind: "doubles", name: "", maxGrade: "" });
   const details = useAction();
@@ -229,6 +239,9 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
       <p className="mt-3 font-mono text-sm text-ink-label">
         {event.entries}/{event.teamCap} teams ·{" "}
         {event.status !== "draft" && <Link to={`/events/${event.slug}`} className="text-ink-soft">Public page</Link>}
+        {["in_progress", "completed", "rated"].includes(event.status) && (
+          <> · <Link to={`/t/${event.slug}`} className="text-ink-soft">Live page</Link></>
+        )}
       </p>
 
       <div className="mt-6 flex flex-wrap gap-3">
@@ -361,6 +374,17 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
       <p className="mt-3 text-sm text-ink-label">
         Only confirmed teams go into the draw. Seeds you set come first; everyone else is seeded by team rating.
       </p>
+
+      {event.status === "in_progress" && (
+        <section className="mt-12">
+          <h2 className="m-0 font-display text-2xl font-normal">Courts</h2>
+          <p className="mt-2 text-sm text-ink-label">
+            Start a match when it goes on court: it shows as live on the <Link to={`/t/${event.slug}`} className="text-ink-soft">live page</Link>.
+            ★ marks the suggested next match. Finishing saves the result. For a walkover or retirement, use Enter score below.
+          </p>
+          <AdminCourts slug={event.slug} />
+        </section>
+      )}
 
       {["closed", "in_progress", "completed", "rated"].includes(event.status) && (
         <section className="mt-12">

@@ -24,13 +24,14 @@ type Stage = "group" | "main" | "plate";
 type MatchRow = {
   id: string; category_id: string; stage: Stage; group_label: string | null; round: number; position: number;
   team1_id: string | null; team2_id: string | null; court: string | null;
+  started_at: Date | null; finished_at: Date | null; live_games: GameScore[] | null;
   games: GameScore[] | null; outcome: string | null; winner_team_id: string | null; version: number | null;
 };
 
 async function categoryMatches(db: Db, categoryId: string): Promise<MatchRow[]> {
   const { rows } = await db.query<MatchRow>(
     `select m.id, m.category_id, m.stage, m.group_label, m.round, m.position, m.team1_id, m.team2_id, m.court,
-            r.games, r.outcome, r.winner_team_id, r.version
+            m.started_at, m.finished_at, m.live_games, r.games, r.outcome, r.winner_team_id, r.version
        from matches m left join latest_match_results r on r.match_id = m.id
       where m.category_id = $1
       order by m.stage, m.group_label nulls last, m.round, m.position`,
@@ -232,6 +233,8 @@ export async function recordResult(c: PoolClient, matchId: string, input: z.infe
      values ($1, $2, $3, $4, $5, $6, $7)`,
     [matchId, v, JSON.stringify(input.games), input.outcome, winnerTeam, by, input.note ?? null],
   );
+  // The court frees up; the first save is when the match ended (corrections keep that time).
+  await c.query("update matches set finished_at = coalesce(finished_at, now()), live_games = null where id = $1", [matchId]);
   return { version: v, winnerTeamId: winnerTeam };
 }
 
@@ -263,6 +266,9 @@ export async function drawView(db: Db, eventId: string) {
         team1Id: m.team1_id,
         team2Id: m.team2_id,
         court: m.court,
+        startedAt: m.started_at?.toISOString() ?? null,
+        finishedAt: m.finished_at?.toISOString() ?? null,
+        liveGames: m.version ? null : m.live_games,
         result: m.version
           ? { games: m.games ?? [], outcome: m.outcome, winner: m.winner_team_id === m.team1_id ? 1 : 2, version: m.version }
           : null,

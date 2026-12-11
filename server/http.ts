@@ -20,6 +20,8 @@ const FIELD_NAMES: Record<string, string> = {
   teamCap: "Team cap",
   partnerPhone: "Partner's number",
   maxGrade: "Grade limit",
+  courts: "Courts",
+  startTime: "First match time",
 };
 
 export function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T> {

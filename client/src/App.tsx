@@ -4,7 +4,7 @@ import { Logo } from "./Logo.tsx";
 import { Link, Navigate } from "react-router";
 import Home from "./pages/Home.tsx";
 import { useSession } from "./session.tsx";
-import { formatDate, type EventSummary } from "./api.ts";
+import { formatDate, type EventSummary, type FeaturedLive } from "./api.ts";
 import { AccountLink } from "./ui.tsx";
 import { Leaderboard } from "./Leaderboard.tsx";
 import { useApi } from "./useApi.ts";
@@ -58,9 +58,17 @@ function Digits({ value, side, leading, tick }: { value: number; side: string; l
 
 function LiveScore() {
   const [score, setScore] = useState({ a: 19, b: 17, tick: 0 });
+  const { data: featured, reload } = useApi<FeaturedLive>("/events/live/featured", { quiet: true });
+  const real = featured?.match ?? null;
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!featured) return;
+    const id = setInterval(() => document.visibilityState === "visible" && reload(), 15_000);
+    return () => clearInterval(id);
+  }, [featured, reload]);
+
+  useEffect(() => {
+    if (real || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => {
       setScore(({ a, b, tick }) => {
         if (a >= 21 || b >= 21) return { a: 0, b: 0, tick: tick + 1 };
@@ -68,24 +76,45 @@ function LiveScore() {
       });
     }, 2600);
     return () => clearInterval(id);
-  }, []);
+  }, [real]);
 
-  return (
-    <div className="w-full max-w-[460px] flex-[1_1_380px] rounded-[14px] border border-line bg-surface px-6 py-[22px]">
+  const games = real?.games.length ? real.games : null;
+  const cur = games ? games[games.length - 1]! : null;
+  const a = cur ? cur[0] : score.a;
+  const b = cur ? cur[1] : score.b;
+  const tick = cur ? a + b : score.tick;
+
+  const card = (
+    <>
       <div className="flex justify-between font-mono text-xs text-ink-label">
         <span>
-          <span className="live-dot text-volt" aria-hidden="true">●</span> LIVE · COURT 2
+          <span className="live-dot text-volt" aria-hidden="true">●</span> LIVE · COURT {real ? real.court : 2}
         </span>
-        <span>GAME 3 · TO 21</span>
+        <span>GAME {games ? games.length : 3} · TO 21</span>
       </div>
-      <div className="mt-[18px] grid grid-cols-[1fr_auto] items-center gap-3.5" aria-label={`Sample score ${score.a} to ${score.b}`}>
-        <div className="text-[17px] font-semibold">Pair A</div>
-        <Digits value={score.a} side="a" leading={score.a >= score.b} tick={score.tick} />
-        <div className="text-[17px] font-semibold text-ink-label">Pair B</div>
-        <Digits value={score.b} side="b" leading={score.b > score.a} tick={score.tick} />
+      <div className="mt-[18px] grid grid-cols-[1fr_auto] items-center gap-3.5" aria-label={`${real ? "Live" : "Sample"} score ${a} to ${b}`}>
+        <div className="min-w-0 truncate text-[17px] font-semibold">{real ? real.team1 : "Pair A"}</div>
+        <Digits value={a} side="a" leading={a >= b} tick={tick} />
+        <div className="min-w-0 truncate text-[17px] font-semibold text-ink-label">{real ? real.team2 : "Pair B"}</div>
+        <Digits value={b} side="b" leading={b > a} tick={tick} />
       </div>
-      <div className="mt-4 font-mono text-xs text-ink-label">Sample score · live scoring coming soon</div>
-    </div>
+      <div className="mt-4 flex justify-between gap-3 font-mono text-xs text-ink-label">
+        {featured ? (
+          <>
+            <span className="min-w-0 truncate">{featured.event.name}{real?.category ? ` · ${real.category}` : ""}</span>
+            <span className="shrink-0 text-volt">All courts →</span>
+          </>
+        ) : (
+          <span>Sample score · live scoring on event days</span>
+        )}
+      </div>
+    </>
+  );
+  const box = "block w-full max-w-[460px] flex-[1_1_380px] rounded-[14px] border border-line bg-surface px-6 py-[22px] text-ink no-underline";
+  return featured ? (
+    <Link to={`/t/${featured.event.slug}`} className={`${box} hover:border-volt`}>{card}</Link>
+  ) : (
+    <div className={box}>{card}</div>
   );
 }
 
