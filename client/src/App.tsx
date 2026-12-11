@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { BRAND } from "./brand.ts";
 import { Logo } from "./Logo.tsx";
-import { Link, Navigate } from "react-router";
+import { Link } from "react-router";
 import Home from "./pages/Home.tsx";
 import { useSession } from "./session.tsx";
 import { formatDate, type EventSummary, type FeaturedLive } from "./api.ts";
@@ -181,14 +181,18 @@ const sectionTitle = "m-0 font-display text-[2.5rem] font-normal leading-none sm
 export default function App() {
   const { me, loading } = useSession();
   if (loading) return <div className="min-h-screen bg-bg" />;
-  if (me && !me.onboarded) return <Navigate to="/welcome" replace />;
-  if (me) return <Home me={me} />;
-  return <Landing />;
+  if (me?.onboarded) return <Home me={me} />;
+  return <Landing unfinished={!!me} />;
 }
 
-function Landing() {
+function Landing({ unfinished }: { unfinished?: boolean }) {
   return (
     <div className="min-h-screen overflow-hidden bg-bg text-ink">
+      {unfinished && (
+        <Link to="/welcome" className="block bg-volt px-6 py-2.5 text-center text-sm font-semibold text-on-volt no-underline">
+          You're signed in. Finish your profile to enter events →
+        </Link>
+      )}
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:rounded focus:bg-volt focus:px-4 focus:py-2 focus:text-on-volt"

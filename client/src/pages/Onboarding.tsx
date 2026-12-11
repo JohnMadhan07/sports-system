@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import { SIGNUP_QUESTIONS, gradeOf, startingRating, type SignupAnswers } from "../../../shared/rating.ts";
 import { api, ApiError, type Me } from "../api.ts";
 import { useSession } from "../session.tsx";
@@ -29,7 +29,7 @@ export default function Onboarding() {
 }
 
 function OnboardingForm({ me }: { me: Me }) {
-  const { refresh } = useSession();
+  const { refresh, signOut } = useSession();
   const navigate = useNavigate();
   const [name, setName] = useState(me.name ?? "");
   const [gender, setGender] = useState<"male" | "female" | "">(me.gender ?? "");
@@ -64,6 +64,16 @@ function OnboardingForm({ me }: { me: Me }) {
           ? "Update your details."
           : "Tell us about your game. Your answers set a provisional starting rating, which the organiser reviews and your results then correct."}
       </p>
+      {!editing && (
+        <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded border border-line bg-surface px-4 py-3 font-mono text-[13px] text-ink-label">
+          <span>
+            Signed in as <span className="text-ink">{formatPhone(me.phone)}</span>
+          </span>
+          <button type="button" className="cursor-pointer border-0 bg-transparent p-0 font-mono text-[13px] text-volt underline" onClick={() => void signOut().then(() => navigate("/login", { replace: true }))}>
+            Not your number? Sign out
+          </button>
+        </p>
+      )}
       <form onSubmit={submit} className="mt-8 flex flex-col gap-8">
         <div>
           <label htmlFor="name" className={label}>
@@ -105,8 +115,19 @@ function OnboardingForm({ me }: { me: Me }) {
           <button type="submit" className={`${btnPrimary} w-full`} disabled={busy || !complete || !gender || name.trim().length < 2}>
             {busy ? "Saving…" : editing ? "Save" : "Create my profile"}
           </button>
+          {!editing && (
+            <p className="mt-4 text-center text-sm text-ink-label">
+              <Link to="/" className="text-ink-soft">Skip for now</Link> and look around. You'll need a profile to enter events.
+            </p>
+          )}
         </div>
       </form>
     </Shell>
   );
+}
+
+/** "+919876543210" -> "+91 98765 43210" */
+function formatPhone(p: string) {
+  const m = /^\+91(\d{5})(\d{5})$/.exec(p);
+  return m ? `+91 ${m[1]} ${m[2]}` : p;
 }
