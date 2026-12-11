@@ -23,6 +23,7 @@ test("events, categories and pair registration", { skip: !url && "TEST_DATABASE_
   });
   await e!.signIn("9100000005", { name: "Esha", gender: "female" });
   await f!.signIn("9100000006"); // signed in, no profile
+  await client().signIn("9100000007", { name: "Ganesh", gender: "male" });
 
   // Organiser-only.
   assert.equal((await a!.call("/admin/events")).status, 403);
@@ -57,11 +58,12 @@ test("events, categories and pair registration", { skip: !url && "TEST_DATABASE_
   assert.equal((await reg(a!, open, "9100000006")).body.code, "partner_not_found", "partner without profile");
   assert.equal((await reg(a!, open, "9100000004")).body.code, "grade_too_high", "Dev's peak A is above C");
   assert.equal((await reg(a!, mixed, "9100000002")).body.code, "mixed_pair");
+  assert.equal((await reg(a!, open, "9100000003")).body.code, "doubles_pair", "man + woman can't enter doubles");
 
   const t1 = await reg(a!, open, "9100000002");
   assert.equal(t1.status, 201);
   assert.equal(t1.body.status, "confirmed", "free event confirms at once");
-  assert.equal((await reg(b!, open, "9100000003")).body.code, "already_entered", "Bala already in doubles");
+  assert.equal((await reg(b!, open, "9100000004")).body.code, "already_entered", "Bala already in doubles");
 
   // Arun can also play mixed (other kind), and the cap is shared.
   assert.equal((await reg(a!, mixed, "9100000003")).status, 201);
@@ -87,12 +89,12 @@ test("events, categories and pair registration", { skip: !url && "TEST_DATABASE_
   const ev2 = await pool.query("select id from events where slug = 'season-opener'");
   await pool.query("insert into rating_history (player_id, kind, event_id, rating_before, rd_before, rating_after, rd_after, vol_after, rated_at) values ($1, 'doubles', $2, 1500, 350, 1720, 200, 0.06, now() - interval '2 months')", [pd.id, ev2.rows[0].id]);
   await admin.call(`/admin/events/${id}`, { method: "PATCH", body: { teamCap: 10 } });
-  await pool.query("update ratings set rating = 1400 where player_id = (select id from players where phone = '+919100000003')");
-  const peakBlock = await reg(d!, another.body.id, "9100000003");
+  await pool.query("update ratings set rating = 1400 where player_id = (select id from players where phone = '+919100000007')");
+  const peakBlock = await reg(d!, another.body.id, "9100000007");
   assert.equal(peakBlock.body.code, "grade_too_high");
   assert.match(peakBlock.body.error, /^Your highest doubles grade in the last 12 months is B/, "current D, but peak B");
   await pool.query("update rating_history set rated_at = now() - interval '13 months' where player_id = $1", [pd.id]);
-  const late = await reg(d!, another.body.id, "9100000003");
+  const late = await reg(d!, another.body.id, "9100000007");
   assert.equal(late.status, 201, JSON.stringify(late.body));
   await admin.call(`/admin/events/${id}`, { method: "PATCH", body: { teamCap: 4 } });
 

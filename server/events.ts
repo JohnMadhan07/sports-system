@@ -216,6 +216,9 @@ eventsRouter.post("/:slug/register", requireAuth, async (req, res) => {
     if (cat.kind === "mixed" && me.gender === partner.gender) {
       throw new HttpError(409, "Mixed doubles needs one man and one woman.", "mixed_pair");
     }
+    if (cat.kind === "doubles" && me.gender !== partner.gender) {
+      throw new HttpError(409, "Doubles pairs are two men or two women. Enter a mixed category for a man and a woman.", "doubles_pair");
+    }
 
     const dup = await c.query<{ name: string | null }>(
       `select p.name from teams t join categories c on c.id = t.category_id
