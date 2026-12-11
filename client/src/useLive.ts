@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type LiveData } from "./api.ts";
 
-const POLL_MS = 10_000;
+/** While a match is on court. */
+const POLL_LIVE_MS = 10_000;
+/** Event running but every court is between matches. */
+const POLL_IDLE_MS = 30_000;
+
+/** How often to refresh, or null to stop: only a running event changes on its own. */
+function pollEvery(d: LiveData | null) {
+  if (!d) return POLL_LIVE_MS;
+  if (d.event.status !== "in_progress") return null;
+  return d.courts.some((c) => c.live) ? POLL_LIVE_MS : POLL_IDLE_MS;
+}
 
 /**
  * Live board data for one event. First load is page-level (full-screen loader), then it
- * refreshes quietly every 10 seconds while the tab is visible, and right away when the
+ * refreshes quietly while the event runs (10 s with a match on court, 30 s between) and the tab is visible, and right away when the
  * tab comes back. `reload` refreshes now (after an organiser action).
  */
 export function useLive(slug: string | undefined, opts: { quiet?: boolean; admin?: boolean } = {}) {
@@ -38,15 +48,23 @@ export function useLive(slug: string | undefined, opts: { quiet?: boolean; admin
     loaded.current = false;
     setData(null);
     void load();
-    const tick = () => document.visibilityState === "visible" && void load();
-    const id = setInterval(tick, POLL_MS);
-    document.addEventListener("visibilitychange", tick);
     return () => {
       seq.current++;
+    };
+  }, [load]);
+
+  // Refresh on a timer only while the event is running (faster with a match on court),
+  // never while the tab is hidden; coming back to the tab refreshes once.
+  const every = pollEvery(data);
+  useEffect(() => {
+    const tick = () => document.visibilityState === "visible" && void load();
+    const id = every ? setInterval(tick, every) : undefined;
+    document.addEventListener("visibilitychange", tick);
+    return () => {
       clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [load]);
+  }, [load, every]);
 
   return { data, error, updatedAt, reload: load };
 }
