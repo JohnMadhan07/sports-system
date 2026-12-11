@@ -10,6 +10,8 @@ import { averageMatchMinutes, courtLabels, projectSchedule, type PlanMatch } fro
 
 type Db = PoolClient | ReturnType<typeof getPool>;
 
+const MINUTE = 60_000;
+
 const STAGE_ORDER = { group: 0, main: 1, plate: 1 } as const;
 
 type LiveEvent = {
@@ -47,7 +49,9 @@ export type LiveStatus = "done" | "live" | "upcoming";
 export async function liveView(db: Db, slug: string, isAdmin: boolean) {
   const e = await liveEvent(db, "e.slug", slug);
   if (!e || (e.status === "draft" && !isAdmin)) throw new HttpError(404, "Event not found", "not_found");
-  const now = Date.now();
+  // Whole minutes only: the payload must stay byte-identical between polls while nothing changes,
+  // so the CDN and browsers can answer with 304 Not Modified. Estimates are shown as HH:MM anyway.
+  const now = Math.ceil(Date.now() / MINUTE) * MINUTE;
   const [cats, teams] = await Promise.all([drawView(db, e.id), teamLabels(db, e.id)]);
 
   const all = cats.flatMap((c, ci) =>
@@ -114,7 +118,7 @@ export async function liveView(db: Db, slug: string, isAdmin: boolean) {
       liveGames: m.status === "live" ? (m.liveGames ?? [[0, 0]]) : null,
       result: m.result,
       /** Projected start and court for a waiting match (null once it starts, or if teams aren't known). */
-      estimate: slot ? { at: new Date(slot.at).toISOString(), court: slot.court } : null,
+      estimate: slot ? { at: new Date(Math.ceil(slot.at / MINUTE) * MINUTE).toISOString(), court: slot.court } : null,
     };
   };
   const json = new Map(all.map((m) => [m.id, matchJson(m)]));
@@ -140,7 +144,6 @@ export async function liveView(db: Db, slug: string, isAdmin: boolean) {
       status: e.status,
       courts: e.courts,
     },
-    now: new Date(now).toISOString(),
     matchMinutes: timing.minutes,
     timedMatches: timing.timed,
     teams,

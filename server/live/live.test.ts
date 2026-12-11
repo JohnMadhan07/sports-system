@@ -71,6 +71,12 @@ test("live board: courts, live scores, finishing and estimates", { skip: !url &&
   assert.ok(!live.courts.flatMap((c: any) => c.next).some((m: any) => m.id === m1.id));
   assert.ok(Date.parse(c1.next[0].estimate.at) > Date.now() + 15 * 60_000, "court 1's next waits for the live match");
 
+  // Unchanged state must give an identical body, so ETags match and polls get 304s.
+  const same = async () => JSON.stringify((await pub.call(`/events/${ev.slug}/live`)).body);
+  let [a, b] = [await same(), await same()];
+  if (a !== b) [a, b] = [await same(), await same()]; // crossed a minute boundary
+  assert.equal(a, b, "live body is stable between polls");
+
   const featured = (await pub.call("/events/live/featured")).body;
   assert.equal(featured.event.slug, ev.slug);
   assert.equal(featured.match.court, "1");

@@ -177,7 +177,6 @@ export type StandingRow = {
 
 export type LiveData = {
   event: { id: string; slug: string; name: string; venue: string | null; startsOn: string | null; startTime: string | null; status: EventSummary["status"]; courts: number };
-  now: string;
   matchMinutes: number;
   timedMatches: number;
   teams: Record<string, string>;
