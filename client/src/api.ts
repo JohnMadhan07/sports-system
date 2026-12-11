@@ -90,7 +90,7 @@ export type PublicPlayer = {
   ratings: PlayerRating[];
 };
 
-export type Category = { id: string; kind: RatingKind; name: string; maxGrade: Grade | null; gender: "male" | "female" | null; entries: number };
+export type Category = { id: string; kind: RatingKind; name: string; maxGrade: Grade | null; gender: "male" | "female" | null; scoring: ScoringFormat; entries: number };
 
 export type EventSummary = {
   id: string;
@@ -154,9 +154,11 @@ export type HomeData = {
   ranks: Partial<Record<RatingKind, { rank: number; of: number }>>;
 };
 
+import type { GameFormat, GameScore, ScoringFormat } from "../../shared/scoring.ts";
+
 // ---- Live event day ------------------------------------------------------------
 
-export type GameScore = [number, number];
+export type { GameScore } from "../../shared/scoring.ts";
 
 export type LiveMatch = {
   id: string;
@@ -173,6 +175,7 @@ export type LiveMatch = {
   startedAt: string | null;
   finishedAt: string | null;
   liveGames: GameScore[] | null;
+  format: GameFormat;
   result: { games: GameScore[]; outcome: "completed" | "retired" | "walkover"; winner: 1 | 2; version: number } | null;
   estimate: { at: string; court: string } | null;
 };
@@ -191,6 +194,7 @@ export type LiveData = {
     id: string;
     name: string;
     kind: RatingKind;
+    scoring: ScoringFormat;
     groups: { label: string; rows: StandingRow[] }[];
     rounds: { main: number; plate: number };
     matches: LiveMatch[];

@@ -101,4 +101,20 @@ test("live board: courts, live scores, finishing and estimates", { skip: !url &&
   const back = live.categories[0].matches.find((m: any) => m.id === other.id);
   assert.equal(back.status, "upcoming");
   assert.ok(back.estimate);
+
+  // Scoring format: groups switch to 1 game to 15, no deuce. Scores, format and estimates follow.
+  assert.equal(live.categories[0].matches[0].format.points, 21, "default best of 3 to 21");
+  const fmt = { group: { points: 15, deuce: false, games: 1 }, knockout: { points: 21, deuce: true, games: 3 } };
+  assert.equal((await admin.call(`/admin/categories/${cat}`, { method: "PATCH", body: { scoring: { group: { points: 13, deuce: false, games: 1 }, knockout: fmt.knockout } } })).status, 400);
+  assert.equal((await admin.call(`/admin/categories/${cat}`, { method: "PATCH", body: { scoring: fmt } })).status, 200);
+  live = (await pub.call(`/events/${ev.slug}/live`)).body;
+  assert.deepEqual(live.categories[0].scoring, fmt);
+  assert.deepEqual(live.categories[0].matches.find((m: any) => m.id === other.id).format, fmt.group);
+  assert.ok(live.matchMinutes < 12, `short format estimates shorter matches, got ${live.matchMinutes}`);
+  const bad = await admin.call(`/admin/matches/${other.id}/result`, { body: { games: [[21, 15], [21, 19]] } });
+  assert.equal(bad.body.code, "bad_score");
+  assert.match(bad.body.error, /1 game/);
+  assert.equal((await admin.call(`/admin/matches/${other.id}/result`, { body: { games: [[16, 14]] } })).body.code, "bad_score");
+  assert.equal((await admin.call(`/admin/matches/${other.id}/result`, { body: { games: [[15, 14]] } })).status, 200);
+  assert.equal((await admin.call(`/admin/events/${ev.id}`)).body.categories[0].scoring.group.points, 15);
 });

@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { getPool } from "../db.js";
 import { drawView } from "../draw/service.js";
 import { HttpError } from "../http.js";
+import { DEFAULT_GAME, expectedMinutes, formatFor } from "../../shared/scoring.js";
 import { averageMatchMinutes, courtLabels, projectSchedule, type PlanMatch } from "./schedule.js";
 
 type Db = PoolClient | ReturnType<typeof getPool>;
@@ -57,15 +58,20 @@ export async function liveView(db: Db, slug: string, isAdmin: boolean) {
   const all = cats.flatMap((c, ci) =>
     c.matches.map((m) => {
       const status: LiveStatus = m.result ? "done" : m.startedAt ? "live" : "upcoming";
-      return { ...m, categoryId: c.categoryId, categoryName: c.name, ci, status };
+      const format = formatFor(c.scoring, m.stage);
+      return { ...m, categoryId: c.categoryId, categoryName: c.name, ci, status, format, expected: expectedMinutes(format) };
     }),
   );
 
+  // Timed matches are scaled to a standard best-of-3-to-21 length, so a day of short formats
+  // speeds up every estimate in proportion; each match then gets its own format's share.
+  const STANDARD = expectedMinutes(DEFAULT_GAME);
   const timing = averageMatchMinutes(
     all
       .filter((m) => m.startedAt && m.finishedAt && m.result?.outcome !== "walkover")
-      .map((m) => ({ finishedAt: Date.parse(m.finishedAt!), ms: Date.parse(m.finishedAt!) - Date.parse(m.startedAt!) })),
+      .map((m) => ({ finishedAt: Date.parse(m.finishedAt!), ms: ((Date.parse(m.finishedAt!) - Date.parse(m.startedAt!)) * STANDARD) / m.expected })),
   );
+  const pace = timing.minutes / STANDARD;
 
   // Play order for waiting matches: groups before knockouts, then round by round, and within a
   // round the categories and groups take turns so every group moves forward together.
@@ -91,6 +97,7 @@ export async function liveView(db: Db, slug: string, isAdmin: boolean) {
           startedAt: m.startedAt ? Date.parse(m.startedAt) : null,
           done: m.status === "done",
           order: order.get(m.id)!,
+          minutes: m.expected * pace,
         })),
         courts,
         now,
@@ -116,6 +123,7 @@ export async function liveView(db: Db, slug: string, isAdmin: boolean) {
       startedAt: m.startedAt,
       finishedAt: m.finishedAt,
       liveGames: m.status === "live" ? (m.liveGames ?? [[0, 0]]) : null,
+      format: m.format,
       result: m.result,
       /** Projected start and court for a waiting match (null once it starts, or if teams aren't known). */
       estimate: slot ? { at: new Date(Math.ceil(slot.at / MINUTE) * MINUTE).toISOString(), court: slot.court } : null,
@@ -144,7 +152,8 @@ export async function liveView(db: Db, slug: string, isAdmin: boolean) {
       status: e.status,
       courts: e.courts,
     },
-    matchMinutes: timing.minutes,
+    // Typical length of the matches still to play (or of the first format, before any draw).
+    matchMinutes: Math.round(pace * (all.find((m) => m.status !== "done")?.expected ?? STANDARD) * 10) / 10,
     timedMatches: timing.timed,
     teams,
     courts: byCourt,
@@ -152,6 +161,7 @@ export async function liveView(db: Db, slug: string, isAdmin: boolean) {
       id: c.categoryId,
       name: c.name,
       kind: c.kind,
+      scoring: c.scoring,
       groups: c.groups,
       rounds: c.rounds,
       matches: c.matches.map((m) => json.get(m.id)!),

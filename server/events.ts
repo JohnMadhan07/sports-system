@@ -8,6 +8,7 @@ import { drawView } from "./draw/service.js";
 import { featuredLive, liveView } from "./live/service.js";
 import { HttpError, parse } from "./http.js";
 import { normalizePhone } from "./phone.js";
+import { normalizeScoring } from "../shared/scoring.js";
 
 export type Gender = "male" | "female";
 
@@ -76,13 +77,13 @@ export async function getEvent(db: PoolClient | ReturnType<typeof getPool>, wher
 }
 
 export async function categoriesOf(db: PoolClient | ReturnType<typeof getPool>, eventId: string) {
-  const { rows } = await db.query<{ id: string; kind: RatingKind; name: string; max_grade: Grade | null; gender: Gender | null; entries: number }>(
-    `select c.id, c.kind, c.name, c.max_grade, c.gender,
+  const { rows } = await db.query<{ id: string; kind: RatingKind; name: string; max_grade: Grade | null; gender: Gender | null; scoring: unknown; entries: number }>(
+    `select c.id, c.kind, c.name, c.max_grade, c.gender, c.scoring,
             (select count(*)::int from teams t where t.category_id = c.id and t.${ACTIVE_TEAM}) as entries
        from categories c where c.event_id = $1 order by c.kind, c.max_grade nulls first, c.name`,
     [eventId],
   );
-  return rows.map((c) => ({ id: c.id, kind: c.kind, name: c.name, maxGrade: c.max_grade, gender: c.gender, entries: c.entries }));
+  return rows.map((c) => ({ id: c.id, kind: c.kind, name: c.name, maxGrade: c.max_grade, gender: c.gender, scoring: normalizeScoring(c.scoring), entries: c.entries }));
 }
 
 type TeamRow = {

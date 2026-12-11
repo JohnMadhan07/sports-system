@@ -4,7 +4,8 @@ import { useState } from "react";
 import { api, ApiError, type GameScore, type LiveData, type LiveMatch } from "../api.ts";
 import { btnPrimary, btnSecondary, ErrorText, input } from "../ui.tsx";
 import { useLive } from "../useLive.ts";
-import { gameOver, matchTag, matchWinner, timeline } from "../live.ts";
+import { matchTag, timeline } from "../live.ts";
+import { describeFormat, gameCap, gameOver, matchWinner } from "../../../shared/scoring.ts";
 
 
 function LiveControl({ m, teams, onChange }: { m: LiveMatch; teams: LiveData["teams"]; onChange: () => void }) {
@@ -43,12 +44,12 @@ function LiveControl({ m, teams, onChange }: { m: LiveMatch; teams: LiveData["te
   };
 
   const cur = games[games.length - 1]!;
-  const over = gameOver(cur);
-  const winner = matchWinner(games);
+  const over = gameOver(cur, m.format);
+  const winner = matchWinner(games, m.format);
   const bump = (side: 0 | 1, d: 1 | -1) => {
     if (d < 0 && cur[0] + cur[1] === 0 && games.length > 1) return void push(games.slice(0, -1));
     const g: GameScore = [...cur];
-    g[side] = Math.min(30, Math.max(0, g[side] + d));
+    g[side] = Math.min(gameCap(m.format), Math.max(0, g[side] + d));
     if (d > 0 && over) return;
     void push([...games.slice(0, -1), g]);
   };
@@ -73,6 +74,7 @@ function LiveControl({ m, teams, onChange }: { m: LiveMatch; teams: LiveData["te
   return (
     <div className="mt-3 flex flex-col gap-3">
       <div className="font-mono text-[11px] uppercase text-ink-label">{m.categoryName} · {matchTag(m)} · game {games.length}</div>
+      <div className="-mt-2 font-mono text-[11px] text-ink-faint">{describeFormat(m.format)}</div>
       {row(0)}
       {row(1)}
       <div className="flex flex-wrap gap-2">

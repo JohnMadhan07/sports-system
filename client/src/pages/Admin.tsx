@@ -2,11 +2,45 @@ import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Navigate, useNavigate, useParams } from "react-router";
 import { slugify, type Grade, type RatingKind } from "../../../shared/rating.ts";
 import { api, ApiError, categoryType, formatDate, type AdminEventDetail, type EventSummary } from "../api.ts";
+import { DEUCE_CAP, POINT_OPTIONS, type GameFormat, type ScoringFormat } from "../../../shared/scoring.ts";
 import { useSession } from "../session.tsx";
 import { CategoryDraw, teamNames, type DrawCategory } from "../Draw.tsx";
 import { AdminCourts } from "./AdminCourts.tsx";
 import { useApi } from "../useApi.ts";
 import { ErrorText, Pill, Shell, btnPrimary, btnSecondary, input, label } from "../ui.tsx";
+
+const mini = "border border-line bg-transparent px-2 py-1 font-mono text-xs text-ink";
+
+/** Points per game, deuce and games per match, for the group stage and the knockouts. */
+function ScoringEditor({ scoring, disabled, onChange }: { scoring: ScoringFormat; disabled: boolean; onChange: (s: ScoringFormat) => void }) {
+  const stage = (key: "group" | "knockout", title: string) => {
+    const f = scoring[key];
+    const set = (patch: Partial<GameFormat>) => onChange({ ...scoring, [key]: { ...f, ...patch } });
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="w-20 font-mono text-[11px] uppercase text-ink-label">{title}</span>
+        <select aria-label={`${title} games per match`} className={mini} disabled={disabled} value={f.games} onChange={(e) => set({ games: Number(e.target.value) as 1 | 3 })}>
+          <option value={3}>Best of 3</option>
+          <option value={1}>1 game</option>
+        </select>
+        <select aria-label={`${title} points per game`} className={mini} disabled={disabled} value={f.points} onChange={(e) => set({ points: Number(e.target.value) as GameFormat["points"] })}>
+          {POINT_OPTIONS.map((p) => <option key={p} value={p}>{p} points</option>)}
+        </select>
+        <select aria-label={`${title} deuce`} className={mini} disabled={disabled} value={f.deuce ? "1" : "0"} onChange={(e) => set({ deuce: e.target.value === "1" })}>
+          <option value="1">Deuce to {DEUCE_CAP[f.points]}</option>
+          <option value="0">No deuce</option>
+        </select>
+      </span>
+    );
+  };
+  return (
+    <div className="order-last flex basis-full flex-col gap-2 pl-0 sm:pl-2">
+      <span className="font-mono text-[11px] uppercase text-ink-faint">Scoring</span>
+      {stage("group", "Groups")}
+      {stage("knockout", "Knockouts")}
+    </div>
+  );
+}
 
 const GENDER_OPTIONS = [["", "Open (men or women)"], ["male", "Men only"], ["female", "Women only"]] as const;
 
@@ -290,6 +324,11 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
                   {GENDER_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               )}
+              <ScoringEditor
+                scoring={c.scoring}
+                disabled={cats.busy}
+                onChange={(scoring) => void cats.run(() => api(`/admin/categories/${c.id}`, { method: "PATCH", body: { scoring } })).then((ok) => ok && reload())}
+              />
               {c.entries === 0 && (
                 <button type="button" className="cursor-pointer border-0 bg-transparent font-mono text-xs uppercase text-ink-label hover:text-ink" onClick={() => removeCategory(c.id)}>
                   Remove

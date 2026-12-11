@@ -3,6 +3,7 @@
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import type { getPool } from "../db.js";
+import { formatFor, normalizeScoring, scoreError } from "../../shared/scoring.js";
 import { HttpError } from "../http.js";
 import {
   GROUP_LABELS,
@@ -201,6 +202,12 @@ export async function recordResult(c: PoolClient, matchId: string, input: z.infe
   if (!["in_progress", "completed"].includes(m.status)) throw new HttpError(409, "The event hasn't started.", "bad_status");
   if (!m.team1_id || !m.team2_id) throw new HttpError(409, "Both teams aren't known yet.", "teams_missing");
 
+  if (input.outcome === "completed") {
+    const raw = (await c.query<{ scoring: unknown }>("select scoring from categories where id = $1", [m.category_id])).rows[0]?.scoring;
+    const problem = scoreError(input.games, formatFor(normalizeScoring(raw), m.stage));
+    if (problem) throw new HttpError(400, `Check the score: ${problem}.`, "bad_score");
+  }
+
   if (m.stage === "group") {
     const ko = await c.query("select 1 from matches where category_id = $1 and stage <> 'group' limit 1", [m.category_id]);
     if (ko.rowCount) throw new HttpError(409, "Knockouts are drawn. Redo the knockouts to change a group result.", "knockouts_drawn");
@@ -241,8 +248,8 @@ export async function recordResult(c: PoolClient, matchId: string, input: z.infe
 /** Public view of every category's groups, tables, knockouts and results. */
 export async function drawView(db: Db, eventId: string) {
   const cats = (
-    await db.query<{ id: string; name: string; kind: string }>(
-      "select id, name, kind from categories where event_id = $1 order by kind, max_grade nulls first, name",
+    await db.query<{ id: string; name: string; kind: string; scoring: unknown }>(
+      "select id, name, kind, scoring from categories where event_id = $1 order by kind, max_grade nulls first, name",
       [eventId],
     )
   ).rows;
@@ -255,6 +262,7 @@ export async function drawView(db: Db, eventId: string) {
       categoryId: cat.id,
       name: cat.name,
       kind: cat.kind,
+      scoring: normalizeScoring(cat.scoring),
       groups: groupTables(group, await groupMembers(db, cat.id)),
       rounds: { main: rounds("main"), plate: rounds("plate") },
       matches: ms.map((m) => ({

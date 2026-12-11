@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { formatDate, venueTime, type GameScore, type LiveData, type LiveMatch } from "../api.ts";
 import { matchTag, timeline } from "../live.ts";
+import { describeFormat } from "../../../shared/scoring.ts";
 import { Shell } from "../ui.tsx";
 import { useLive, useNow } from "../useLive.ts";
 
@@ -226,6 +227,7 @@ function Groups({ data }: { data: LiveData }) {
         )}
         <div className={group ? "" : "md:col-span-2"}>
           <h3 className="m-0 font-mono text-xs uppercase text-ink-label">{tab === "KO" ? "Knockout matches" : `Group ${tab} · matches`}</h3>
+          <p className="m-0 mt-1 font-mono text-[11px] text-ink-faint">{describeFormat(tab === "KO" ? cat.scoring.knockout : cat.scoring.group)}</p>
           <ul className="m-0 mt-2 list-none border-t border-line p-0">
             {fixtures.map((m) => (
               <FixtureRow key={m.id} m={m} teams={data.teams} tag={tab === "KO" ? matchTag(m, cat.rounds) : undefined} />

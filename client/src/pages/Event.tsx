@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
+import { describeFormat } from "../../../shared/scoring.ts";
 import { api, ApiError, categoryType, formatDate, type Category, type EventDetail, type Team } from "../api.ts";
 import { useSession } from "../session.tsx";
 import { CategoryDraw, teamNames, type DrawCategory } from "../Draw.tsx";
@@ -256,6 +257,9 @@ export default function EventPage() {
                   {categoryType(c)} · {gradeLimit(c)} · {teams.length} {teams.length === 1 ? "team" : "teams"}
                 </span>
               </div>
+              <p className="m-0 mt-1 font-mono text-xs text-ink-faint">
+                Groups: {describeFormat(c.scoring.group)} · Knockouts: {describeFormat(c.scoring.knockout)}
+              </p>
               {teams.length ? (
                 <ul className="m-0 mt-2 list-none border-t border-line p-0">
                   {teams.map((t) => <TeamLine key={t.id} t={t} />)}

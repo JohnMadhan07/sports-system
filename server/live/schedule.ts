@@ -39,6 +39,8 @@ export type PlanMatch = {
   done: boolean;
   /** Play order among waiting matches: lower goes first. */
   order: number;
+  /** This match's expected length (its scoring format); defaults to matchMinutes. */
+  minutes?: number;
 };
 
 export type Slot = { court: string; at: number };
@@ -61,8 +63,7 @@ export function projectSchedule(opts: {
   const { matches, courts, now } = opts;
   const out = new Map<string, Slot>();
   if (!courts.length) return out;
-  const matchMs = opts.matchMinutes * MIN;
-  const slotMs = matchMs + CHANGEOVER_MINUTES * MIN;
+  const slotOf = (m: PlanMatch) => ((m.minutes ?? opts.matchMinutes) + CHANGEOVER_MINUTES) * MIN;
   const base = Math.max(now, opts.dayStart ?? now);
 
   const courtFree = new Map(courts.map((c) => [c, base]));
@@ -71,7 +72,7 @@ export function projectSchedule(opts: {
 
   for (const m of matches) {
     if (m.done || m.startedAt == null) continue;
-    const end = Math.max(m.startedAt + slotMs, now + OVERRUN_MINUTES * MIN);
+    const end = Math.max(m.startedAt + slotOf(m), now + OVERRUN_MINUTES * MIN);
     if (m.court && courtFree.has(m.court)) courtFree.set(m.court, Math.max(courtFree.get(m.court)!, end));
     for (const t of [m.team1, m.team2]) if (t) teamFree.set(t, Math.max(busy(t), end));
   }
@@ -99,6 +100,7 @@ export function projectSchedule(opts: {
     const m = waiting.splice(pick, 1)[0]!;
     const at = Math.max(free, busy(m.team1), busy(m.team2));
     out.set(m.id, { court, at });
+    const slotMs = slotOf(m);
     courtFree.set(court, at + slotMs);
     for (const t of [m.team1!, m.team2!]) teamFree.set(t, at + slotMs);
   }

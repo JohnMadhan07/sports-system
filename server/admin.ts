@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAdmin } from "./auth.js";
 import { getPool } from "./db.js";
 import { drawGroups, drawKnockouts, recordResult, resultSchema } from "./draw/service.js";
+import { DEFAULT_SCORING } from "../shared/scoring.js";
 import { categoriesOf, eventJson, getEvent, teamsOf, withTx } from "./events.js";
 import { HttpError, parse } from "./http.js";
 import { liveScoreSchema, liveView, setLiveScore, startMatch, startSchema, stopMatch } from "./live/service.js";
@@ -200,6 +201,7 @@ const categorySchema = z.object({
   kind: z.enum(["doubles", "mixed"]),
   name: z.string().trim().min(1).max(60),
   maxGrade: z.enum(["A", "B", "C", "D", "E"]).nullable().default(null),
+  scoring: z.lazy(() => scoringSchema).optional(),
   // Doubles only: men's, women's, or open (null).
   gender: z.enum(["male", "female"]).nullable().default(null),
 });
@@ -209,12 +211,13 @@ adminRouter.post("/events/:id/categories", async (req, res) => {
   const b = parse(categorySchema, req.body);
   if (b.kind === "mixed" && b.gender) throw new HttpError(400, "Mixed doubles is always one man and one woman.", "mixed_gender");
   const { rows } = await getPool()
-    .query<{ id: string }>("insert into categories (event_id, kind, name, max_grade, gender) values ($1, $2, $3, $4, $5) returning id", [
+    .query<{ id: string }>("insert into categories (event_id, kind, name, max_grade, gender, scoring) values ($1, $2, $3, $4, $5, $6::jsonb) returning id", [
       id,
       b.kind,
       b.name,
       b.maxGrade,
       b.gender,
+      JSON.stringify(b.scoring ?? DEFAULT_SCORING),
     ])
     .catch((err) => {
       if (err.code === "23505") throw new HttpError(409, "A category with that name exists.", "duplicate");
@@ -224,12 +227,24 @@ adminRouter.post("/events/:id/categories", async (req, res) => {
   res.status(201).json({ id: rows[0]!.id });
 });
 
-/** Change a doubles category to men's, women's or open. Refused if entered teams wouldn't fit. */
+const gameFormatSchema = z.object({
+  points: z.union([z.literal(11), z.literal(15), z.literal(21)]),
+  deuce: z.boolean(),
+  games: z.union([z.literal(1), z.literal(3)]),
+});
+const scoringSchema = z.object({ group: gameFormatSchema, knockout: gameFormatSchema });
+
+/** Change a doubles category to men's, women's or open, and/or its scoring format. Refused if entered teams wouldn't fit. */
 adminRouter.patch("/categories/:id", async (req, res) => {
   const id = parse(z.uuid(), req.params.id);
-  const { gender } = parse(z.object({ gender: z.enum(["male", "female"]).nullable() }), req.body);
+  const { gender, scoring } = parse(
+    z.object({ gender: z.enum(["male", "female"]).nullable().optional(), scoring: scoringSchema.optional() }),
+    req.body,
+  );
   const cat = (await getPool().query<{ kind: string }>("select kind from categories where id = $1", [id])).rows[0];
   if (!cat) throw new HttpError(404, "Category not found", "not_found");
+  if (scoring) await getPool().query("update categories set scoring = $2 where id = $1", [id, JSON.stringify(scoring)]);
+  if (gender === undefined) return void res.json({ ok: true });
   if (cat.kind === "mixed" && gender) throw new HttpError(400, "Mixed doubles is always one man and one woman.", "mixed_gender");
   if (gender) {
     const { rowCount } = await getPool().query(
