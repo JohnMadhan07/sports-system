@@ -6,6 +6,7 @@ import { eventsRouter } from "./events.js";
 import { errorHandler } from "./http.js";
 import { leaderboardRouter, playerMatchesRoute } from "./leaderboard.js";
 import { meRouter, playersRouter } from "./players.js";
+import { scoreRouter } from "./scorers.js";
 
 export const app = express();
 
@@ -35,6 +36,7 @@ app.use("/api/players", playerMatchesRoute, playersRouter);
 app.use("/api/leaderboard", leaderboardRouter);
 app.use("/api/events", eventsRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/score", scoreRouter);
 
 app.use("/api", (_req, res) => {
   res.status(404).json({ error: "Not found" });

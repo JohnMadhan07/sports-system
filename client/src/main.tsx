@@ -17,6 +17,8 @@ const AdminEvents = lazy(() =>
 const AdminPlayers = lazy(() =>
   import("./pages/Admin.tsx").then((m) => ({ default: m.AdminPlayers })),
 );
+const ScoreList = lazy(() => import("./pages/Score.tsx").then((m) => ({ default: m.ScoreList })));
+const ScoreEvent = lazy(() => import("./pages/Score.tsx").then((m) => ({ default: m.ScoreEvent })));
 const EventPage = lazy(() => import("./pages/Event.tsx"));
 const EventsPage = lazy(() =>
   import("./pages/Lists.tsx").then((m) => ({ default: m.EventsPage })),
@@ -50,6 +52,8 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/events/:slug" element={<EventPage />} />
             <Route path="/t/:slug" element={<LivePage />} />
             <Route path="/leaderboard" element={<LeaderboardPage />} />
+            <Route path="/score" element={<ScoreList />} />
+            <Route path="/score/:slug" element={<ScoreEvent />} />
             <Route path="/admin" element={<AdminEvents />} />
             <Route path="/admin/players" element={<AdminPlayers />} />
             <Route path="/admin/events/:id" element={<AdminEvent />} />

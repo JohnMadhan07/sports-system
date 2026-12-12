@@ -9,9 +9,11 @@ import { HttpError, parse } from "./http.js";
 import { liveScoreSchema, liveView, setLiveScore, startMatch, startSchema, stopMatch } from "./live/service.js";
 import { PROVISIONAL_EVENTS, gradeOf, slugify, type RatingKind } from "../shared/rating.js";
 import { rebuildRatings, setEventRated } from "./rating/rebuild.js";
+import { scorerAdminRouter } from "./scorers.js";
 
 export const adminRouter = Router();
 adminRouter.use(requireAdmin);
+adminRouter.use(scorerAdminRouter);
 
 // ---- Ratings ---------------------------------------------------------------
 

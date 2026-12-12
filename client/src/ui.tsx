@@ -28,6 +28,11 @@ export function AccountLink({ cta = true }: { cta?: boolean }) {
   if (loading) return null;
   return me ? (
     <>
+      {!me.isAdmin && (me.scoring?.length ?? 0) > 0 && (
+        <NavLink to="/score" className={navLink}>
+          Score
+        </NavLink>
+      )}
       {me.isAdmin && (
         <NavLink to="/admin" className={navLink}>
           Organiser

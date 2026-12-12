@@ -18,9 +18,9 @@ function pollEvery(d: LiveData | null) {
  * refreshes quietly while the event runs (10 s with a match on court, 30 s between) and the tab is visible, and right away when the
  * tab comes back. `reload` refreshes now (after an organiser action).
  */
-export function useLive(slug: string | undefined, opts: { quiet?: boolean; admin?: boolean } = {}) {
+export function useLive(slug: string | undefined, opts: { quiet?: boolean; admin?: boolean; scorer?: boolean } = {}) {
   const quiet = !!opts.quiet;
-  const path = opts.admin ? `/admin/live/${slug}` : `/events/${slug}/live`;
+  const path = opts.scorer ? `/score/live/${slug}` : opts.admin ? `/admin/live/${slug}` : `/events/${slug}/live`;
   const [data, setData] = useState<LiveData | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);

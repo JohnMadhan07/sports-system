@@ -79,7 +79,13 @@ export type Me = {
   onboarding: Record<string, string> | null;
   onboarded: boolean;
   ratings: PlayerRating[];
+  /** Events this player keeps the score for (assigned by the organiser). */
+  scoring: ScoringEvent[];
 };
+
+export type ScoringEvent = { slug: string; name: string; status: string; startsOn: string | null };
+
+export type Scorer = { phone: string; playerId: string | null; name: string | null; addedAt: string };
 
 export type PublicPlayer = {
   id: string;

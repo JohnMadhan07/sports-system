@@ -1,6 +1,7 @@
 import { Router } from "express";
 import type { PoolClient } from "pg";
 import { z } from "zod";
+import { scoringEvents } from "./scorers.js";
 import {
   PROVISIONAL_EVENTS,
   SIGNUP_QUESTIONS,
@@ -87,6 +88,8 @@ meRouter.get("/", async (req, res) => {
     onboarding: p.onboarding,
     onboarded: !!p.onboarded_at,
     ratings: await ratingsFor(p.id),
+    /** Events this player keeps the score for (organiser-assigned). */
+    scoring: await scoringEvents(p.phone),
   });
 });
 

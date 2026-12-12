@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { slugify, type Grade, type RatingKind } from "../../../shared/rating.ts";
-import { api, ApiError, categoryType, formatDate, type AdminEventDetail, type EventSummary } from "../api.ts";
+import { api, ApiError, categoryType, formatDate, type AdminEventDetail, type EventSummary, type Scorer } from "../api.ts";
 import { DEUCE_CAP, POINT_OPTIONS, type GameFormat, type ScoringFormat } from "../../../shared/scoring.ts";
 import { useSession } from "../session.tsx";
 import { CategoryDraw, teamNames, type DrawCategory } from "../Draw.tsx";
@@ -224,6 +224,63 @@ function AdminEventInner() {
   return <AdminEventView key={event.id} event={event} draw={draw} reload={() => (reload(), reloadDraw())} />;
 }
 
+/** People who may keep the score for this event (matches on court only). Added by mobile number. */
+function ScorersPanel({ eventId, slug }: { eventId: string; slug: string }) {
+  const { data, reload } = useApi<Scorer[]>(`/admin/events/${eventId}/scorers`, { quiet: true });
+  const { data: players } = useApi<AdminPlayer[]>("/admin/players", { quiet: true });
+  const [phone, setPhone] = useState("");
+  const act = useAction();
+  const add = (e: FormEvent) => {
+    e.preventDefault();
+    void act.run(() => api(`/admin/events/${eventId}/scorers`, { body: { phone } })).then((ok) => ok && (setPhone(""), reload()));
+  };
+  const remove = (p: string) =>
+    void act.run(() => api(`/admin/events/${eventId}/scorers/${encodeURIComponent(p)}`, { method: "DELETE" })).then((ok) => ok && reload());
+  return (
+    <section className="mt-12">
+      <h2 className="m-0 font-display text-2xl font-normal">Scorers</h2>
+      <p className="mt-2 text-sm text-ink-label">
+        Scorers sign in with their number and open <span className="font-mono text-ink-soft">{location.host}/score</span>. They can only keep the score of matches
+        you have put on court and finish them. They can't start matches, correct results or change anything else.
+      </p>
+      <ul className="m-0 mt-3 list-none border-t border-line p-0">
+        {data?.map((s) => (
+          <li key={s.phone} className="flex flex-wrap items-center gap-4 border-b border-line px-2 py-3">
+            <span className="flex-[1_1_200px] font-semibold">
+              {s.playerId && s.name ? <Link to={`/p/${s.playerId}`} className="text-ink no-underline hover:text-volt">{s.name}</Link> : <span className="text-ink-soft">Not signed up yet</span>}
+            </span>
+            <span className="font-mono text-xs text-ink-label">{s.phone}</span>
+            <button type="button" className="cursor-pointer border-0 bg-transparent font-mono text-xs uppercase text-ink-label hover:text-ink" disabled={act.busy} onClick={() => remove(s.phone)}>
+              Remove
+            </button>
+          </li>
+        ))}
+        {data?.length === 0 && <li className="border-b border-line px-2 py-3 text-sm text-ink-label">No scorers yet. Organisers can always score from the Courts tab.</li>}
+      </ul>
+      <form onSubmit={add} className="mt-4 flex flex-wrap items-end gap-3">
+        <div className="flex-[1_1_240px]">
+          <label htmlFor={`scorer-${slug}`} className={label}>Mobile number or player</label>
+          <input
+            id={`scorer-${slug}`}
+            className={`${input} mt-2`}
+            list={`scorer-players-${slug}`}
+            inputMode="tel"
+            placeholder="98400 12345"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            required
+          />
+          <datalist id={`scorer-players-${slug}`}>
+            {players?.filter((p) => p.name).map((p) => <option key={p.id} value={p.phone}>{p.name}</option>)}
+          </datalist>
+        </div>
+        <button type="submit" className={btnSecondary} disabled={act.busy}>Add scorer</button>
+      </form>
+      <ErrorText>{act.error}</ErrorText>
+    </section>
+  );
+}
+
 type TabId = "setup" | "entries" | "draw" | "courts";
 
 const DRAW_STATUSES = ["closed", "in_progress", "completed", "rated"];
@@ -429,6 +486,7 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
         </div>
         <ErrorText>{cats.error}</ErrorText>
       </section>
+      <ScorersPanel eventId={event.id} slug={event.slug} />
         </>
       )}
 
@@ -554,6 +612,7 @@ function AdminEventView({ event, draw, reload }: { event: AdminEventDetail; draw
           <p className="mt-2 text-sm text-ink-label">
             Start a match when it goes on court: it shows as live on the <Link to={`/t/${event.slug}`} className="text-ink-soft">live page</Link>.
             ★ marks the suggested next match. Finishing saves the result. For a walkover or retirement, use Enter score on the Draw tab.
+            Scorers you add on the Setup tab can keep the score of matches on court from their own phones.
           </p>
           <AdminCourts slug={event.slug} onResult={reload} />
         </section>

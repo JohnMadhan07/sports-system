@@ -8,7 +8,8 @@ import { matchTag, timeline } from "../live.ts";
 import { describeFormat, gameCap, gameOver, matchWinner } from "../../../shared/scoring.ts";
 
 
-function LiveControl({ m, teams, onChange }: { m: LiveMatch; teams: LiveData["teams"]; onChange: () => void }) {
+/** base: "/admin" for organisers, "/score" for scorers (who can't take a match off court). */
+function LiveControl({ m, teams, onChange, base = "/admin" }: { m: LiveMatch; teams: LiveData["teams"]; onChange: () => void; base?: "/admin" | "/score" }) {
   const [games, setGames] = useState<GameScore[]>(m.liveGames?.length ? m.liveGames : [[0, 0]]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,7 +25,7 @@ function LiveControl({ m, teams, onChange }: { m: LiveMatch; teams: LiveData["te
     setGames(next);
     setError("");
     try {
-      await api(`/admin/matches/${m.id}/live`, { body: { games: next }, quiet: true });
+      await api(`${base}/matches/${m.id}/live`, { body: { games: next }, quiet: true });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Couldn't save the score. Check the connection.");
       onChange();
@@ -54,7 +55,7 @@ function LiveControl({ m, teams, onChange }: { m: LiveMatch; teams: LiveData["te
     void push([...games.slice(0, -1), g]);
   };
   const finish = () =>
-    act(() => api(`/admin/matches/${m.id}/result`, { body: { games: games.filter(([a, b]) => a + b > 0) } }));
+    act(() => api(`${base}/matches/${m.id}/result`, { body: { games: games.filter(([a, b]) => a + b > 0) } }));
   const stop = () => window.confirm("Take this match off court? Its running score is cleared.") && act(() => api(`/admin/matches/${m.id}/stop`, { body: {} }));
 
   const row = (side: 0 | 1) => (
@@ -89,7 +90,9 @@ function LiveControl({ m, teams, onChange }: { m: LiveMatch; teams: LiveData["te
             </button>
           )
         )}
-        <button type="button" className={`${btnSecondary} min-h-10 px-4 py-2 text-sm`} disabled={busy} onClick={() => void stop()}>Off court</button>
+        {base === "/admin" && (
+          <button type="button" className={`${btnSecondary} min-h-10 px-4 py-2 text-sm`} disabled={busy} onClick={() => void stop()}>Off court</button>
+        )}
       </div>
       <ErrorText>{error}</ErrorText>
     </div>
@@ -152,6 +155,29 @@ export function AdminCourts({ slug, onResult }: { slug: string; onResult?: () =>
           ) : (
             <StartControl court={c.court} ready={ready} suggested={c.next[0]} teams={data.teams} onChange={reload} />
           )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Scorer view: only the matches already on court, each with the score keeper. */
+export function ScorerCourts({ slug }: { slug: string }) {
+  const { data, error, reload } = useLive(slug, { scorer: true });
+  if (error) return <ErrorText>{error.message}</ErrorText>;
+  if (!data) return null;
+  const live = data.courts.filter((c) => c.live);
+  if (data.event.status !== "in_progress") return <p className="mt-4 text-ink-label">This event isn't running yet. Matches show here once the organiser starts the day.</p>;
+  if (!live.length) return <p className="mt-4 text-ink-label">No match is on court. When the organiser puts one on, it shows here and you can keep the score.</p>;
+  return (
+    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      {live.map((c) => (
+        <div key={c.court} className="rounded-[12px] border border-[#4a4720] bg-surface p-4">
+          <div className="flex justify-between font-mono text-xs uppercase">
+            <span>Court {c.court}</span>
+            <span className="text-volt">● Live</span>
+          </div>
+          <LiveControl key={c.live!.id} m={c.live!} teams={data.teams} onChange={reload} base="/score" />
         </div>
       ))}
     </div>
