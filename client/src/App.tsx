@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { BRAND } from "./brand.ts";
 import { Logo } from "./Logo.tsx";
-import { Link } from "react-router";
+import { Link, NavLink } from "react-router";
 import Home from "./pages/Home.tsx";
 import { useSession } from "./session.tsx";
 import { formatDate, type EventSummary, type FeaturedLive } from "./api.ts";
-import { AccountLink, navChip } from "./ui.tsx";
+import { AccountLink, navChip, navLink } from "./ui.tsx";
 import { Leaderboard } from "./Leaderboard.tsx";
 import { useApi } from "./useApi.ts";
 
@@ -206,6 +206,7 @@ function Landing({ unfinished }: { unfinished?: boolean }) {
           {BRAND}
         </a>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 font-mono text-[13px] font-medium uppercase tracking-wide [&>*]:shrink-0">
+          <NavLink to="/" end className={navLink}>Home</NavLink>
           <Link to="/events" className={navChip}>Events</Link>
           <Link to="/leaderboard" className={navChip}>Leaderboard</Link>
           <a href="#grades" className={`${navChip} hidden sm:inline`}>Grades</a>

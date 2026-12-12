@@ -58,6 +58,7 @@ export function Shell({ children, narrow }: { children: ReactNode; narrow?: bool
           {BRAND}
         </Link>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 font-mono text-[13px] font-medium uppercase tracking-wide [&>*]:shrink-0">
+          <NavLink to="/" end className={navLink}>Home</NavLink>
           <NavLink to="/events" className={navLink}>Events</NavLink>
           <NavLink to="/leaderboard" className={navLink}>Leaderboard</NavLink>
           <AccountLink />
